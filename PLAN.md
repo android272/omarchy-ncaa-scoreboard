@@ -25,7 +25,7 @@ This file is the working plan. Each session does one phase. The next phase start
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
-- After a choice, today's game is the scoreboard: both logos, both scores, quarter, clock, down and distance, and timeout marks. Pregame shows the kickoff. Final shows the word Final.
+- After a choice, today's game is the scoreboard. The away logo sits left of that team's score and timeouts, the clock stays in the middle, and the home logo sits right of that team's score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
 - Settings can clear the followed teams and return to the team question.
 - Team colors come from ESPN: `#` plus `team.color`.

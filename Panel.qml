@@ -173,69 +173,76 @@ Ui.Panel {
 
       Item {
         width: parent.width
-        height: Math.max(awaySide.implicitHeight, clockSide.implicitHeight, homeSide.implicitHeight)
+        height: Math.max(awaySide.height, clockSide.implicitHeight, homeSide.height)
 
-        Column {
+        Item {
           id: awaySide
           width: (parent.width - Style.space(120) - Style.space(16)) / 2
+          height: Math.max(awayLogo.height, awayStack.implicitHeight)
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(4)
 
-          Item {
-            width: parent.width
+          Image {
+            id: awayLogo
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(48)
             height: Style.space(48)
+            source: root.game.away.logo || ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+          }
 
-            Image {
-              anchors.centerIn: parent
-              width: Style.space(48)
-              height: Style.space(48)
-              source: root.game.away.logo || ""
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
+          Column {
+            id: awayStack
+            anchors.left: awayLogo.right
+            anchors.leftMargin: Style.space(10)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(2)
+            width: Math.max(awayAbbr.implicitWidth, awayScore.implicitWidth, awayDots.implicitWidth)
+
+            Text {
+              id: awayAbbr
+              width: parent.width
+              horizontalAlignment: Text.AlignLeft
+              text: root.game.away.abbr
+              color: root.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: root.game.possessionTeamId === root.game.away.id
             }
-          }
 
-          Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            text: root.game.away.abbr
-            color: root.ink
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
-            font.bold: root.game.possessionTeamId === root.game.away.id
-          }
+            Text {
+              id: awayScore
+              width: parent.width
+              horizontalAlignment: Text.AlignLeft
+              text: root.game.away.score == null ? "" : String(root.game.away.score)
+              color: root.scoreInk(root.game.away.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.displayLarge
+              font.bold: true
+            }
 
-          Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            text: root.game.away.score == null ? "" : String(root.game.away.score)
-            color: root.scoreInk(root.game.away.color)
-            font.family: Style.font.family
-            font.pixelSize: Style.font.displayLarge
-            font.bold: true
-          }
+            Item {
+              width: parent.width
+              height: awayDots.implicitHeight
+              visible: root.game.away.timeouts !== null && root.game.away.timeouts !== undefined
 
-          Item {
-            width: parent.width
-            height: awayDots.implicitHeight
-            visible: root.game.away.timeouts !== null && root.game.away.timeouts !== undefined
+              Row {
+                id: awayDots
+                spacing: Style.space(4)
 
-            Row {
-              id: awayDots
-              anchors.horizontalCenter: parent.horizontalCenter
-              spacing: Style.space(4)
-
-              Repeater {
-                model: 3
-                delegate: Rectangle {
-                  required property int index
-                  width: Style.space(7)
-                  height: Style.space(7)
-                  radius: width / 2
-                  color: index < root.game.away.timeouts ? root.ink : "transparent"
-                  border.color: root.ink
-                  border.width: 1
+                Repeater {
+                  model: 3
+                  delegate: Rectangle {
+                    required property int index
+                    width: Style.space(7)
+                    height: Style.space(7)
+                    radius: width / 2
+                    color: index < root.game.away.timeouts ? root.ink : "transparent"
+                    border.color: root.ink
+                    border.width: 1
+                  }
                 }
               }
             }
@@ -261,70 +268,78 @@ Ui.Panel {
           }
         }
 
-        Column {
+        Item {
           id: homeSide
           width: awaySide.width
+          height: Math.max(homeLogo.height, homeStack.implicitHeight)
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(4)
 
-          Item {
-            width: parent.width
-            height: Style.space(48)
+          Column {
+            id: homeStack
+            anchors.right: homeLogo.left
+            anchors.rightMargin: Style.space(10)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(2)
+            width: Math.max(homeAbbr.implicitWidth, homeScore.implicitWidth, homeDots.implicitWidth)
 
-            Image {
-              anchors.centerIn: parent
-              width: Style.space(48)
-              height: Style.space(48)
-              source: root.game.home.logo || ""
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
+            Text {
+              id: homeAbbr
+              width: parent.width
+              horizontalAlignment: Text.AlignRight
+              text: root.game.home.abbr
+              color: root.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: root.game.possessionTeamId === root.game.home.id
             }
-          }
 
-          Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            text: root.game.home.abbr
-            color: root.ink
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
-            font.bold: root.game.possessionTeamId === root.game.home.id
-          }
+            Text {
+              id: homeScore
+              width: parent.width
+              horizontalAlignment: Text.AlignRight
+              text: root.game.home.score == null ? "" : String(root.game.home.score)
+              color: root.scoreInk(root.game.home.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.displayLarge
+              font.bold: true
+            }
 
-          Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            text: root.game.home.score == null ? "" : String(root.game.home.score)
-            color: root.scoreInk(root.game.home.color)
-            font.family: Style.font.family
-            font.pixelSize: Style.font.displayLarge
-            font.bold: true
-          }
+            Item {
+              width: parent.width
+              height: homeDots.implicitHeight
+              visible: root.game.home.timeouts !== null && root.game.home.timeouts !== undefined
 
-          Item {
-            width: parent.width
-            height: homeDots.implicitHeight
-            visible: root.game.home.timeouts !== null && root.game.home.timeouts !== undefined
+              Row {
+                id: homeDots
+                anchors.right: parent.right
+                spacing: Style.space(4)
 
-            Row {
-              id: homeDots
-              anchors.horizontalCenter: parent.horizontalCenter
-              spacing: Style.space(4)
-
-              Repeater {
-                model: 3
-                delegate: Rectangle {
-                  required property int index
-                  width: Style.space(7)
-                  height: Style.space(7)
-                  radius: width / 2
-                  color: index < root.game.home.timeouts ? root.ink : "transparent"
-                  border.color: root.ink
-                  border.width: 1
+                Repeater {
+                  model: 3
+                  delegate: Rectangle {
+                    required property int index
+                    width: Style.space(7)
+                    height: Style.space(7)
+                    radius: width / 2
+                    color: index < root.game.home.timeouts ? root.ink : "transparent"
+                    border.color: root.ink
+                    border.width: 1
+                  }
                 }
               }
             }
+          }
+
+          Image {
+            id: homeLogo
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(48)
+            height: Style.space(48)
+            source: root.game.home.logo || ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
           }
         }
       }
