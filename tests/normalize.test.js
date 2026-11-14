@@ -1,0 +1,372 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function loadLibrary() {
+  const source = fs.readFileSync(path.join(__dirname, "..", "scoreboard.js"), "utf8")
+    .replace(/^[\s\uFEFF]*\.pragma library;?\s*/, "");
+  const context = {
+    console, Math, Date, Number, String, Array, JSON, Object, isFinite, isNaN,
+  };
+  vm.createContext(context);
+  vm.runInContext(source, context, { filename: "scoreboard.js" });
+  return context;
+}
+
+const { fieldSpot, normalize, scoreText } = loadLibrary();
+
+function plain(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+const root = path.join(__dirname, "..");
+
+function load(name) {
+  return JSON.parse(fs.readFileSync(path.join(root, "fixtures", name), "utf8"));
+}
+
+function game(options) {
+  const situation = Object.prototype.hasOwnProperty.call(options, "situation")
+    ? options.situation
+    : {
+        down: options.down ?? 1,
+        distance: options.distance ?? 10,
+        yardLine: options.yardLine ?? 25,
+        isRedZone: options.isRedZone === true,
+        homeTimeouts: options.homeTimeouts ?? 3,
+        awayTimeouts: options.awayTimeouts ?? 3,
+        ...(options.possession ? { possession: options.possession } : {}),
+      };
+  return {
+    id: options.id,
+    date: options.date,
+    competitions: [
+      {
+        status: {
+          displayClock: options.clock ?? "12:00",
+          period: options.period ?? 1,
+          type: { state: options.state, shortDetail: options.detail ?? options.state },
+        },
+        situation,
+        competitors: [
+          {
+            homeAway: "home",
+            score: options.homeScore ?? "7",
+            team: {
+              id: options.homeId,
+              abbreviation: options.homeAbbr ?? "HOM",
+              displayName: options.homeName ?? "Home",
+              color: options.homeColor ?? "111111",
+              logo: options.homeLogo ?? "https://example.test/home.png",
+            },
+          },
+          {
+            homeAway: "away",
+            score: options.awayScore ?? "3",
+            team: {
+              id: options.awayId,
+              abbreviation: options.awayAbbr ?? "AWY",
+              displayName: options.awayName ?? "Away",
+              color: options.awayColor ?? "222222",
+              logo: options.awayLogo ?? "https://example.test/away.png",
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+test("bar text is the away score, a hyphen, and the home score", () => {
+  assert.equal(scoreText(normalize(load("live.json"), "194")), "13 - 21");
+  assert.equal(scoreText(normalize(load("no-team.json"), "194")), "");
+  assert.equal(scoreText(null), "");
+});
+
+test("live Ohio State fixture keeps the score and drops a negative down", () => {
+  const state = normalize(load("live.json"), "194");
+  assert.equal(state.teamId, "194");
+  assert.equal(state.phase, "live");
+  assert.equal(state.stale, false);
+  assert.equal(state.eventId, "401858522");
+  assert.equal(state.kickoff, "2026-11-14T17:00Z");
+  assert.equal(state.period, 3);
+  assert.equal(state.clock, "2:48");
+  assert.equal(state.detail, "2:48 - 3rd");
+  assert.equal(state.down, null);
+  assert.equal(state.distance, null);
+  assert.equal(state.yardLine, 65);
+  assert.equal(state.isRedZone, false);
+  assert.equal(state.possessionTeamId, null);
+  assert.deepEqual(plain(state.home), {
+    id: "194",
+    abbr: "OSU",
+    name: "Ohio State Buckeyes",
+    score: 21,
+    logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+    color: "#ba0c2f",
+    timeouts: 1,
+  });
+  assert.deepEqual(plain(state.away), {
+    id: "77",
+    abbr: "NU",
+    name: "Northwestern Wildcats",
+    score: 13,
+    logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
+    color: "#492f92",
+    timeouts: 2,
+  });
+});
+
+test("a numeric team id matches the string id on the event", () => {
+  const state = normalize(load("live.json"), 194);
+  assert.equal(state.phase, "live");
+  assert.equal(state.teamId, "194");
+  assert.equal(state.away.abbr, "NU");
+});
+
+test("pregame fixture reports the kickoff and no down", () => {
+  const state = normalize(load("pregame.json"), "245");
+  assert.equal(state.phase, "pregame");
+  assert.equal(state.eventId, "401856888");
+  assert.equal(state.kickoff, "2026-11-14T20:00Z");
+  assert.equal(state.detail, "11/14 - 3:00 PM EST");
+  assert.equal(state.period, 0);
+  assert.equal(state.clock, "0:00");
+  assert.equal(state.down, null);
+  assert.equal(state.distance, null);
+  assert.equal(state.yardLine, null);
+  assert.equal(state.possessionTeamId, null);
+  assert.equal(state.home.abbr, "TA&M");
+  assert.equal(state.home.score, 0);
+  assert.equal(state.home.timeouts, null);
+  assert.equal(state.away.abbr, "TENN");
+  assert.equal(state.away.score, 0);
+});
+
+test("final fixture keeps the final score without a yard line", () => {
+  const state = normalize(load("final.json"), "26");
+  assert.equal(state.phase, "final");
+  assert.equal(state.eventId, "401858526");
+  assert.equal(state.detail, "Final");
+  assert.equal(state.period, 4);
+  assert.equal(state.clock, "0:00");
+  assert.equal(state.down, null);
+  assert.equal(state.yardLine, null);
+  assert.equal(state.isRedZone, false);
+  assert.equal(state.home.abbr, "UCLA");
+  assert.equal(state.home.score, 22);
+  assert.equal(state.home.color, "#2774ae");
+  assert.equal(state.away.abbr, "ILL");
+  assert.equal(state.away.score, 14);
+  assert.equal(state.away.color, "#ff5f05");
+});
+
+test("a slate with no matching team collapses to an empty state", () => {
+  const state = normalize(load("no-team.json"), "194");
+  assert.equal(state.phase, "none");
+  assert.equal(state.teamId, "194");
+  assert.equal(state.eventId, null);
+  assert.equal(state.home, null);
+  assert.equal(state.away, null);
+  assert.equal(state.down, null);
+  assert.equal(state.yardLine, null);
+});
+
+test("other games on the slate do not replace the followed team", () => {
+  const merged = {
+    events: [...load("no-team.json").events, ...load("live.json").events],
+  };
+  assert.equal(normalize(merged, "194").eventId, "401858522");
+  assert.equal(normalize(merged, "26").phase, "final");
+  assert.equal(normalize(merged, "245").phase, "pregame");
+});
+
+test("a second event for the same team does not override a live game", () => {
+  const live = game({
+    id: "live-game",
+    date: "2026-11-14T17:00Z",
+    state: "in",
+    homeId: "194",
+    awayId: "77",
+  });
+  const earlierFinal = game({
+    id: "earlier-final",
+    date: "2026-11-07T17:00Z",
+    state: "post",
+    homeId: "194",
+    awayId: "1",
+  });
+  const laterPregame = game({
+    id: "later-pregame",
+    date: "2026-11-21T17:00Z",
+    state: "pre",
+    homeId: "194",
+    awayId: "2",
+  });
+  const state = normalize({ events: [earlierFinal, laterPregame, live] }, "194");
+  assert.equal(state.eventId, "live-game");
+  assert.equal(state.phase, "live");
+});
+
+test("with no live game, the soonest pregame wins and otherwise the latest final wins", () => {
+  const soon = game({
+    id: "soon",
+    date: "2026-11-14T20:00Z",
+    state: "pre",
+    homeId: "194",
+    awayId: "1",
+  });
+  const later = game({
+    id: "later",
+    date: "2026-11-21T17:00Z",
+    state: "pre",
+    homeId: "194",
+    awayId: "2",
+  });
+  assert.equal(normalize({ events: [later, soon] }, "194").eventId, "soon");
+
+  const older = game({
+    id: "older-final",
+    date: "2026-11-07T17:00Z",
+    state: "post",
+    homeId: "194",
+    awayId: "1",
+  });
+  const newer = game({
+    id: "newer-final",
+    date: "2026-11-14T17:00Z",
+    state: "post",
+    homeId: "194",
+    awayId: "2",
+  });
+  assert.equal(normalize({ events: [older, newer] }, "194").eventId, "newer-final");
+});
+
+test("down and distance of -1 become null while the yard line stays", () => {
+  const state = normalize({
+    events: [
+      game({
+        id: "between",
+        date: "2026-11-14T17:00Z",
+        state: "in",
+        homeId: "194",
+        awayId: "77",
+        down: -1,
+        distance: -1,
+        yardLine: 65,
+      }),
+    ],
+  }, "194");
+  assert.equal(state.down, null);
+  assert.equal(state.distance, null);
+  assert.equal(state.yardLine, 65);
+});
+
+test("a distance of 0 stays when the down is real", () => {
+  const state = normalize({
+    events: [
+      game({
+        id: "goal",
+        date: "2026-11-14T17:00Z",
+        state: "in",
+        homeId: "194",
+        awayId: "77",
+        down: 1,
+        distance: 0,
+        yardLine: 97,
+      }),
+    ],
+  }, "194");
+  assert.equal(state.down, 1);
+  assert.equal(state.distance, 0);
+});
+
+test("a missing situation still returns the score and clock", () => {
+  for (const situation of [null, undefined]) {
+    const event = game({
+      id: "no-situation",
+      date: "2026-11-14T17:00Z",
+      state: "in",
+      detail: "8:00 - 2nd",
+      clock: "8:00",
+      period: 2,
+      homeId: "194",
+      awayId: "77",
+      homeScore: "14",
+      awayScore: "7",
+      situation,
+    });
+    if (situation === undefined) delete event.competitions[0].situation;
+    const state = normalize({ events: [event] }, "194");
+    assert.equal(state.phase, "live");
+    assert.equal(state.clock, "8:00");
+    assert.equal(state.period, 2);
+    assert.equal(state.detail, "8:00 - 2nd");
+    assert.equal(state.home.score, 14);
+    assert.equal(state.away.score, 7);
+    assert.equal(state.down, null);
+    assert.equal(state.distance, null);
+    assert.equal(state.yardLine, null);
+    assert.equal(state.isRedZone, false);
+    assert.equal(state.possessionTeamId, null);
+    assert.equal(state.home.timeouts, null);
+    assert.equal(state.away.timeouts, null);
+  }
+});
+
+test("possession is the offense team id and is left blank when ESPN omits it", () => {
+  const withBall = game({
+    id: "miami",
+    date: "2026-11-14T17:00Z",
+    state: "in",
+    homeId: "2390",
+    awayId: "150",
+    homeAbbr: "MIA",
+    awayAbbr: "DUKE",
+    down: 1,
+    distance: 10,
+    yardLine: 17,
+    possession: "2390",
+  });
+  assert.equal(normalize({ events: [withBall] }, "2390").possessionTeamId, "2390");
+
+  const halftime = game({
+    id: "half",
+    date: "2026-11-14T17:00Z",
+    state: "in",
+    detail: "Halftime",
+    homeId: "238",
+    awayId: "333",
+    down: 2,
+    distance: 10,
+    yardLine: 28,
+  });
+  const quiet = normalize({ events: [halftime] }, "238");
+  assert.equal(quiet.down, 2);
+  assert.equal(quiet.yardLine, 28);
+  assert.equal(quiet.possessionTeamId, null);
+});
+
+test("fieldSpot labels the yard line from the home goal toward the away goal", () => {
+  assert.deepEqual(plain(fieldSpot(17, "MIA", "DUKE")), { side: "home", yard: 17, label: "MIA 17" });
+  assert.deepEqual(plain(fieldSpot(50, "SMU", "WAKE")), { side: "midfield", yard: 50, label: "50" });
+  assert.deepEqual(plain(fieldSpot(97, "OSU", "NU")), { side: "away", yard: 3, label: "NU 3" });
+  assert.deepEqual(plain(fieldSpot(0, "VAN", "ALA")), { side: "home", yard: 0, label: "VAN 0" });
+  assert.deepEqual(plain(fieldSpot(65, "OSU", "NU")), { side: "away", yard: 35, label: "NU 35" });
+  assert.deepEqual(plain(fieldSpot(100, "OSU", "NU")), { side: "away", yard: 0, label: "NU 0" });
+  assert.equal(fieldSpot(null, "OSU", "NU"), null);
+});
+
+test("empty and broken payloads collapse to an empty state", () => {
+  for (const payload of [null, undefined, {}, { events: null }, { events: [null, { competitions: [] }] }]) {
+    const state = normalize(payload, "194");
+    assert.equal(state.phase, "none");
+    assert.equal(state.eventId, null);
+    assert.equal(state.home, null);
+  }
+});

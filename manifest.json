@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "android272.ncaa-scoreboard",
+  "name": "NCAA Scoreboard",
+  "version": "0.1.0",
+  "author": "Andrew Pullins",
+  "license": "MIT",
+  "description": "College football score for one team on the Omarchy bar.",
+  "keywords": [
+    "ncaa",
+    "football",
+    "scoreboard",
+    "bar-widget",
+    "quickshell"
+  ],
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "NCAA Scoreboard",
+    "description": "A football and the current score.",
+    "category": "Info",
+    "aliases": [
+      "ncaa",
+      "football",
+      "scoreboard",
+      "ohio state"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "teamId": "194"
+    },
+    "schema": [
+      {
+        "key": "teamId",
+        "type": "string",
+        "label": "ESPN team id"
+      }
+    ]
+  }
+}

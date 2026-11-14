@@ -6,16 +6,16 @@ This file is the working plan. Each session does one phase. The next phase start
 
 ## Status
 
-- Phase 0, this plan: current
-- Implementation: not started
-- Next session: Phase 1, the data normalizer. No QML.
+- Phase 0, this plan: done
+- Phase 1, data normalizer: done
+- Phase 2, bar widget: in progress. The pill is a football plus the score as `away - home`, for example `13 - 21`. Abbreviations stay on the tooltip. Hiding on off days and the panel are still open.
 
 ## Product
 
 ### Bar
 
 - Standard bar height. Default section is `right`.
-- Live (`status.state == "in"`): both abbreviations and the score, for example `NU 13  OSU 14`.
+- Live (`status.state == "in"`): a football and the score as away-home, for example `13 - 21`. The tooltip names the teams.
 - Scheduled (`pre`): local kickoff time.
 - Final (`post`): final score through the end of that local day.
 - No game for the followed team: the widget hides.
@@ -65,12 +65,12 @@ Fields the normalizer reads:
 
 - Event: `id`, `date`, `shortName`, `name`
 - `competitions[0].status`: `displayClock`, `period`, `type.state` (`pre`, `in`, or `post`), `type.shortDetail`
-- `competitions[0].situation`: `down`, `distance`, `yardLine`, `isRedZone`, `homeTimeouts`, `awayTimeouts`
+- `competitions[0].situation`: `down`, `distance`, `yardLine`, `isRedZone`, `homeTimeouts`, `awayTimeouts`, and `possession` when a down is active
 - Each competitor: `homeAway`, `score`, `team.id`, `team.abbreviation`, `team.displayName`, `team.logo`, `team.color`
 
 `down` and `distance` are `-1` between plays and right after a score. Timeouts live on `situation`, not on the competitor.
 
-On that date Ohio State was event `401858522`, Northwestern at Ohio State, home team `194`. Live snapshot: NU 13, OSU 14, 10:01 in the 3rd, `down` and `distance` both `-1`, `yardLine` 65, two timeouts each. Colors were `492f92` and `ba0c2f`. Logos are `https://a.espncdn.com/i/teamlogos/ncaa/500/<id>.png`.
+On that date Ohio State was event `401858522`, Northwestern at Ohio State, home team `194`. `fixtures/live.json` freezes a between-plays moment: NU 13, OSU 21, 2:48 in the 3rd, `down` and `distance` both `-1`, `yardLine` 65. A later live read of the same game was 2nd and 11 at yard line 44 with possession `77`. Logos are `https://a.espncdn.com/i/teamlogos/ncaa/500/<id>.png`.
 
 Normalized state the widget and panel both consume:
 
@@ -80,10 +80,10 @@ Normalized state the widget and panel both consume:
   "phase": "live",
   "stale": false,
   "eventId": "401858522",
-  "kickoff": "2026-11-14T17:00:00Z",
+  "kickoff": "2026-11-14T17:00Z",
   "period": 3,
-  "clock": "10:01",
-  "detail": "10:01 - 3rd",
+  "clock": "2:48",
+  "detail": "2:48 - 3rd",
   "down": null,
   "distance": null,
   "yardLine": 65,
@@ -93,10 +93,10 @@ Normalized state the widget and panel both consume:
     "id": "194",
     "abbr": "OSU",
     "name": "Ohio State Buckeyes",
-    "score": 14,
+    "score": 21,
     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
     "color": "#ba0c2f",
-    "timeouts": 2
+    "timeouts": 1
   },
   "away": {
     "id": "77",
@@ -116,12 +116,22 @@ When the payload has more than one event for the team, prefer `in`, then the nex
 
 The scoreboard names DraftKings as a provider. The plugin does not read odds or any other betting field.
 
-### Open data questions
+### Yard line and possession
 
-Phase 1 answers these in a short note at the bottom of this file.
+`situation.yardLine` is the ball's distance from the home goal line. The home goal is 0, midfield is 50, and the away goal is 100. The number does not flip when possession changes.
 
-1. **Yard line.** `yardLine` is a number and `isRedZone` is present. A live Duke drive at 94 with `isRedZone: true` looked like the opponent's 6. The field graphic needs a written mapping from that number onto a 0–100 track, including which direction the offense is going. Phase 4 waits on that note.
-2. **Possession.** The scoreboard has no possession field. `situation.lastPlay.team.id` is who ran the last play, which is wrong after a score while `down` is `-1`. v1 leaves `possessionTeamId` null until a reliable source shows up. The panel ships without a possession marker.
+| yardLine | Label | What the feed showed |
+| --- | --- | --- |
+| 17 | MIA 17 | Miami (home, id 2390) with the ball, 1st and 10. `possessionText` was `MIA 17`. |
+| 50 | 50 | SMU (home) with the ball. `downDistanceText` was `3rd & 10 at 50`. |
+| 44 | OSU 44 | Northwestern (id 77) with the ball, 2nd and 11, not a red zone. |
+| 97 | NU 3 | Ohio State's scoring drive ended on Northwestern's 3. |
+| 65 | NU 35 | Ohio State between plays. ESPN omitted `possession`. |
+| 94 | DUKE 6 | Earlier the same day, `isRedZone` true and the distance was 6. |
+
+`fieldSpot(yardLine, homeAbbr, awayAbbr)` returns `{ side, yard, label }` from that table. Phase 4 places the marker at `yardLine / 100` with the home goal on the left. `isRedZone` stays the API boolean. It is the opponent's 20: `yardLine >= 80` when the home team has the ball, and `yardLine <= 20` when the away team has the ball.
+
+`situation.possession` is the offense's team id while a down is in progress. The normalizer copies it to `possessionTeamId`. ESPN omits it between plays, when `down` is `-1`, and also omitted it at the Alabama halftime while `down` was still 2. Those cases stay `null`. The normalizer does not guess from the last play.
 
 ## Repository
 
@@ -168,7 +178,7 @@ No QML.
 - A small CLI prints the normalized object for a fixture or a live fetch.
 - A short note here records the yard-line mapping, or says what is still unknown.
 
-Done when the Node tests pass and a live fetch for team 194 prints a sane object.
+Done. `scripts/check.sh` passes, and `node scoreboard.js --team 194` printed the live Ohio State state.
 
 ### Phase 2 — Bar widget
 

@@ -1,0 +1,47 @@
+{
+  "events": [
+    {
+      "id": "401858526",
+      "date": "2026-11-14T02:00Z",
+      "name": "Illinois Fighting Illini at UCLA Bruins",
+      "shortName": "ILL @ UCLA",
+      "competitions": [
+        {
+          "status": {
+            "displayClock": "0:00",
+            "period": 4,
+            "type": {
+              "state": "post",
+              "shortDetail": "Final"
+            }
+          },
+          "situation": null,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "score": "22",
+              "team": {
+                "id": "26",
+                "abbreviation": "UCLA",
+                "displayName": "UCLA Bruins",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png",
+                "color": "2774ae"
+              }
+            },
+            {
+              "homeAway": "away",
+              "score": "14",
+              "team": {
+                "id": "356",
+                "abbreviation": "ILL",
+                "displayName": "Illinois Fighting Illini",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/356.png",
+                "color": "ff5f05"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

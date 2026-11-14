@@ -1,0 +1,54 @@
+{
+  "events": [
+    {
+      "id": "401858522",
+      "date": "2026-11-14T17:00Z",
+      "name": "Northwestern Wildcats at Ohio State Buckeyes",
+      "shortName": "NU @ OSU",
+      "competitions": [
+        {
+          "status": {
+            "displayClock": "2:48",
+            "period": 3,
+            "type": {
+              "state": "in",
+              "shortDetail": "2:48 - 3rd"
+            }
+          },
+          "situation": {
+            "down": -1,
+            "distance": -1,
+            "yardLine": 65,
+            "isRedZone": false,
+            "homeTimeouts": 1,
+            "awayTimeouts": 2
+          },
+          "competitors": [
+            {
+              "homeAway": "home",
+              "score": "21",
+              "team": {
+                "id": "194",
+                "abbreviation": "OSU",
+                "displayName": "Ohio State Buckeyes",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+                "color": "ba0c2f"
+              }
+            },
+            {
+              "homeAway": "away",
+              "score": "13",
+              "team": {
+                "id": "77",
+                "abbreviation": "NU",
+                "displayName": "Northwestern Wildcats",
+                "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
+                "color": "492f92"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
