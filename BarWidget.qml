@@ -10,9 +10,50 @@ Ui.BarWidget {
   moduleName: "android272.ncaa-scoreboard"
 
   property var game: null
+  property bool busy: false
 
-  readonly property string teamId: String(setting("teamId", Scoreboard.DEFAULT_TEAM_ID))
-  readonly property string barText: vertical ? "" : Scoreboard.scoreText(game)
+  readonly property var teamIds: idsFromSettings(settings)
+
+  function idsFromSettings(settings) {
+    if (Scoreboard && typeof Scoreboard.teamIdsFromSettings === "function")
+      return Scoreboard.teamIdsFromSettings(settings)
+    var ids = []
+    var saved = settings && settings.teamIds
+    if (saved && typeof saved.length === "number") {
+      for (var i = 0; i < saved.length; i++) {
+        if (saved[i] != null && String(saved[i]) !== "") ids.push(String(saved[i]))
+      }
+    }
+    if (!ids.length && settings && settings.teamId != null && String(settings.teamId) !== "")
+      ids.push(String(settings.teamId))
+    return ids
+  }
+
+  function gameFromPayload(payload, ids) {
+    if (!ids || !ids.length) return null
+    if (typeof Scoreboard.teamIdsFromSettings === "function")
+      return Scoreboard.normalize(payload, ids)
+    var best = null
+    var rank = { live: 0, pregame: 1, final: 2 }
+    for (var i = 0; i < ids.length; i++) {
+      var state = Scoreboard.normalize(payload, ids[i])
+      if (!state || state.phase === "none" || !state.home) continue
+      if (!best) {
+        best = state
+        continue
+      }
+      var left = rank[state.phase] === undefined ? 3 : rank[state.phase]
+      var right = rank[best.phase] === undefined ? 3 : rank[best.phase]
+      if (left < right) best = state
+      else if (left === right) {
+        var da = Date.parse(state.kickoff) || 0
+        var db = Date.parse(best.kickoff) || 0
+        if (state.phase === "final" ? da > db : da < db) best = state
+      }
+    }
+    return best || Scoreboard.normalize(payload, ids[0])
+  }
+  readonly property string barText: vertical || !teamIds || !teamIds.length ? "" : Scoreboard.scoreText(game)
   readonly property int pollMs: {
     if (!game || game.phase === "live") return 15000
     if (game.phase === "pregame" && game.kickoff) {
@@ -22,35 +63,60 @@ Ui.BarWidget {
     return 60000
   }
   readonly property string hoverText: {
-    if (!game || !game.home || !game.away || game.phase === "none") return "NCAA Scoreboard"
+    if (!teamIds.length) return "Choose teams to follow"
+    if (!game || !game.home || !game.away || game.phase === "none") return "No game today"
     var line = game.away.abbr + " " + game.away.score + "  " + game.home.abbr + " " + game.home.score
     return game.detail ? line + " · " + game.detail : line
   }
+  readonly property bool opened: panel.opened === true
+  readonly property bool popoutSwitchClosing: panel.popoutSwitchClosing === true
+  readonly property real openPanelIndicatorWidth: contentRow.implicitWidth
 
   function refresh() {
-    if (poll.running) return
+    if (!teamIds || !teamIds.length || poll.running) return
+    root.busy = true
     poll.running = true
   }
 
   function applyPayload(raw) {
+    root.busy = false
     var text = String(raw || "").trim()
     if (!text) return
     try {
-      root.game = Scoreboard.normalize(JSON.parse(text), root.teamId)
+      root.game = root.gameFromPayload(JSON.parse(text), root.teamIds)
     } catch (err) {
       console.warn("ncaa scoreboard: bad payload")
     }
   }
 
+  function saveTeams(ids) {
+    var entry = { id: root.moduleName }
+    for (var key in root.settings) if (key !== "id" && key !== "teamId") entry[key] = root.settings[key]
+    entry.teamIds = ids
+    root.settings = entry
+    root.game = null
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
+      root.bar.shell.updateEntryInline(root.moduleName, entry)
+    root.refresh()
+  }
+
+  function open() { panel.open() }
+  function close() { panel.close() }
+  function toggle() { panel.toggle() }
+  function closeForPopoutSwitch() { panel.closeForPopoutSwitch() }
+
   visible: true
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  onSettingsChanged: refresh()
+  onTeamIdsChanged: {
+    if (teamIds && teamIds.length) refresh()
+    else root.game = null
+  }
 
   Timer {
     interval: root.pollMs
-    running: true
+    running: root.teamIds.length > 0
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refresh()
@@ -63,6 +129,742 @@ Ui.BarWidget {
       waitForEnd: true
       onStreamFinished: root.applyPayload(text)
     }
+    onExited: function(code) {
+      if (code !== 0) root.busy = false
+    }
+  }
+
+
+  Ui.Panel {
+    id: panel
+    property string teamsUrl: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000"
+    bar: root.bar
+    settings: root.settings
+
+    moduleName: "android272.ncaa-scoreboard"
+    ipcTarget: moduleName
+    manageIpc: false
+
+    property var anchorItem: button
+    property var hostWidget: root
+    readonly property var barIdentity: hostWidget || root
+    readonly property var teamIds: hostWidget ? hostWidget.teamIds : []
+    readonly property var game: hostWidget ? hostWidget.game : null
+    readonly property bool busy: hostWidget ? hostWidget.busy === true : false
+    readonly property color ink: bar ? bar.barForeground : Color.foreground
+    readonly property bool hasGame: game && game.phase !== "none" && game.home && game.away
+
+    property string viewName: "pick"
+    property var catalog: []
+    property var matches: []
+    property bool catalogLoading: false
+    property bool catalogFailed: false
+    property string query: ""
+
+    readonly property var followedTeams: {
+      var byId = {}
+      for (var i = 0; i < catalog.length; i++) byId[catalog[i].id] = catalog[i]
+      var out = []
+      for (var j = 0; j < teamIds.length; j++) {
+        var known = byId[teamIds[j]]
+        out.push(known || { id: teamIds[j], abbr: teamIds[j], name: "Team " + teamIds[j], color: "", logo: "" })
+      }
+      return out
+    }
+    readonly property string followedLine: {
+      var names = []
+      for (var i = 0; i < followedTeams.length; i++) names.push(followedTeams[i].name)
+      return names.join(", ")
+    }
+
+    function open() {
+      panel.viewName = panel.teamIds.length ? "game" : "pick"
+      panel.ensureCatalog()
+      panel.controller.show()
+      if (panel.hostWidget && panel.hostWidget.refresh) panel.hostWidget.refresh()
+      Qt.callLater(function() {
+        if (panel.opened && panel.viewName === "pick") searchField.forceActiveFocus()
+      })
+    }
+
+    function close() {
+      panel.controller.hide()
+    }
+
+    function toggle() {
+      if (panel.opened) panel.close()
+      else panel.open()
+    }
+
+    function showTeams() {
+      panel.viewName = "pick"
+      panel.ensureCatalog()
+      Qt.callLater(function() { if (panel.opened) searchField.forceActiveFocus() })
+    }
+
+    function ensureCatalog() {
+      if (panel.catalog.length || catalogProc.running) return
+      panel.catalogFailed = false
+      panel.catalogLoading = true
+      catalogProc.running = true
+    }
+
+    function applyQuery(text) {
+      panel.query = text
+      panel.matches = panel.filterTeams(panel.catalog, text)
+    }
+
+    function choose(team) {
+      if (!team || !team.id || !panel.hostWidget) return
+      var ids = []
+      for (var i = 0; i < panel.teamIds.length; i++) ids.push(String(panel.teamIds[i]))
+      if (ids.indexOf(String(team.id)) === -1) ids.push(String(team.id))
+      panel.hostWidget.saveTeams(ids)
+      panel.viewName = "game"
+      searchField.focus = false
+    }
+
+    function unfollow(id) {
+      if (!panel.hostWidget) return
+      var next = []
+      for (var i = 0; i < panel.teamIds.length; i++) {
+        if (panel.teamIds[i] !== id) next.push(panel.teamIds[i])
+      }
+      panel.hostWidget.saveTeams(next)
+      if (!next.length) panel.viewName = "pick"
+    }
+
+    function kickoffText(iso) {
+      var when = new Date(iso)
+      if (isNaN(when.getTime())) return "Pregame"
+      return Qt.formatDateTime(when, "ddd h:mm AP")
+    }
+
+    function periodText(info) {
+      if (!info) return ""
+      if (info.phase === "final") return "Final"
+      if (info.phase === "pregame") return panel.kickoffText(info.kickoff)
+      if (info.period > 4) return info.clock ? info.clock + "  OT" : "OT"
+      var names = ["", "1st", "2nd", "3rd", "4th"]
+      var quarter = names[info.period] || (info.period ? "Q" + info.period : "")
+      if (info.clock && quarter) return info.clock + "  " + quarter
+      return info.clock || quarter || info.detail || ""
+    }
+
+    function scoreInk(hex) {
+      var color = panel.inkColor(hex)
+      return color || panel.ink
+    }
+
+    function downLabel(state) {
+      if (Scoreboard.downLabel) return Scoreboard.downLabel(state)
+      if (!state || state.down == null) return ""
+      var names = ["", "1st", "2nd", "3rd", "4th"]
+      var name = names[state.down] || (state.down + "th")
+      var distance = state.distance === 0 ? "Goal" : (state.distance == null ? "" : String(state.distance))
+      var spot = Scoreboard.fieldSpot(state.yardLine, state.home && state.home.abbr, state.away && state.away.abbr)
+      var line = name + (distance ? " & " + distance : "")
+      if (spot) line += " at " + spot.label
+      return line
+    }
+
+    function inkColor(hex) {
+      if (Scoreboard.inkColor) return Scoreboard.inkColor(hex)
+      if (typeof hex !== "string") return ""
+      var raw = hex.replace("#", "")
+      if (!/^[0-9a-fA-F]{6}$/.test(raw)) return ""
+      var r = parseInt(raw.slice(0, 2), 16)
+      var g = parseInt(raw.slice(2, 4), 16)
+      var b = parseInt(raw.slice(4, 6), 16)
+      var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+      if (lum < 0.18) return ""
+      return "#" + raw.toLowerCase()
+    }
+
+    function teamsFromCatalog(payload) {
+      var teams = []
+      var sports = payload && payload.sports
+      var leagues = sports && sports.length ? sports[0].leagues : null
+      var rows = leagues && leagues.length ? leagues[0].teams : null
+      if (!rows) return teams
+      for (var i = 0; i < rows.length; i++) {
+        var team = rows[i] && (rows[i].team || rows[i])
+        if (!team || team.id == null) continue
+        teams.push({
+          id: String(team.id),
+          abbr: team.abbreviation || "",
+          name: team.displayName || team.name || "",
+          color: panel.colorOf(team.color),
+          logo: panel.logoOf(team.logos)
+        })
+      }
+      teams.sort(function(a, b) {
+        if (a.name < b.name) return -1
+        if (a.name > b.name) return 1
+        return 0
+      })
+      return teams
+    }
+
+    function filterTeams(teams, query) {
+      var q = String(query || "").trim().toLowerCase()
+      if (q.length < 2) return []
+      var hits = []
+      var list = teams || []
+      for (var i = 0; i < list.length; i++) {
+        var team = list[i]
+        var name = String(team.name || "").toLowerCase()
+        var abbr = String(team.abbr || "").toLowerCase()
+        if (name.indexOf(q) === -1 && abbr.indexOf(q) === -1) continue
+        hits.push({ team: team, rank: panel.rankTeam(name, abbr, q) })
+      }
+      hits.sort(function(a, b) {
+        if (a.rank !== b.rank) return a.rank - b.rank
+        if (a.team.name < b.team.name) return -1
+        if (a.team.name > b.team.name) return 1
+        return 0
+      })
+      var out = []
+      for (var j = 0; j < hits.length && j < 12; j++) out.push(hits[j].team)
+      return out
+    }
+
+    function rankTeam(name, abbr, query) {
+      if (abbr === query || name.indexOf(query) === 0) return 0
+      if (abbr.indexOf(query) === 0) return 1
+      return 2
+    }
+
+    function colorOf(value) {
+      if (typeof value !== "string") return ""
+      var hex = value.trim().replace(/^#/, "")
+      if (!/^[0-9a-fA-F]{6}$/.test(hex)) return ""
+      return "#" + hex.toLowerCase()
+    }
+
+    function logoOf(logos) {
+      if (!logos || !logos.length) return ""
+      var fallback = ""
+      for (var i = 0; i < logos.length; i++) {
+        var logo = logos[i]
+        if (!logo || !logo.href) continue
+        if (!fallback) fallback = logo.href
+        var rel = logo.rel || []
+        if (rel.indexOf("default") !== -1) return logo.href
+      }
+      return fallback
+    }
+
+
+    Process {
+      id: catalogProc
+      command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", panel.teamsUrl]
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          panel.catalogLoading = false
+          var raw = String(text || "").trim()
+          if (!raw) {
+            panel.catalogFailed = panel.catalog.length === 0
+            return
+          }
+          try {
+            panel.catalog = panel.teamsFromCatalog(JSON.parse(raw))
+            panel.catalogFailed = false
+            panel.matches = panel.filterTeams(panel.catalog, panel.query)
+          } catch (err) {
+            panel.catalogFailed = panel.catalog.length === 0
+          }
+        }
+      }
+      onExited: function(code) {
+        if (code === 0) return
+        panel.catalogLoading = false
+        panel.catalogFailed = panel.catalog.length === 0
+      }
+    }
+
+    Component {
+      id: scoreboardView
+
+      Column {
+        width: boardLoader.width
+        spacing: Style.space(10)
+
+        Item {
+          width: parent.width
+          height: Math.max(awaySide.implicitHeight, clockSide.implicitHeight, homeSide.implicitHeight)
+
+          Column {
+            id: awaySide
+            width: (parent.width - Style.space(120) - Style.space(16)) / 2
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(4)
+
+            Item {
+              width: parent.width
+              height: Style.space(48)
+
+              Image {
+                anchors.centerIn: parent
+                width: Style.space(48)
+                height: Style.space(48)
+                source: panel.game.away.logo || ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+              }
+            }
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.away.abbr
+              color: panel.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: panel.game.possessionTeamId === panel.game.away.id
+            }
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.away.score == null ? "" : String(panel.game.away.score)
+              color: panel.scoreInk(panel.game.away.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.displayLarge
+              font.bold: true
+            }
+
+            Item {
+              width: parent.width
+              height: awayDots.implicitHeight
+              visible: panel.game.away.timeouts !== null && panel.game.away.timeouts !== undefined
+
+              Row {
+                id: awayDots
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Style.space(4)
+
+                Repeater {
+                  model: 3
+                  delegate: Rectangle {
+                    required property int index
+                    width: Style.space(7)
+                    height: Style.space(7)
+                    radius: width / 2
+                    color: index < panel.game.away.timeouts ? panel.ink : "transparent"
+                    border.color: panel.ink
+                    border.width: 1
+                  }
+                }
+              }
+            }
+          }
+
+          Column {
+            id: clockSide
+            width: Style.space(120)
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(2)
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.periodText(panel.game)
+              color: panel.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.title
+              font.bold: true
+              wrapMode: Text.WordWrap
+            }
+          }
+
+          Column {
+            id: homeSide
+            width: awaySide.width
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(4)
+
+            Item {
+              width: parent.width
+              height: Style.space(48)
+
+              Image {
+                anchors.centerIn: parent
+                width: Style.space(48)
+                height: Style.space(48)
+                source: panel.game.home.logo || ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+              }
+            }
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.home.abbr
+              color: panel.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: panel.game.possessionTeamId === panel.game.home.id
+            }
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.home.score == null ? "" : String(panel.game.home.score)
+              color: panel.scoreInk(panel.game.home.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.displayLarge
+              font.bold: true
+            }
+
+            Item {
+              width: parent.width
+              height: homeDots.implicitHeight
+              visible: panel.game.home.timeouts !== null && panel.game.home.timeouts !== undefined
+
+              Row {
+                id: homeDots
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Style.space(4)
+
+                Repeater {
+                  model: 3
+                  delegate: Rectangle {
+                    required property int index
+                    width: Style.space(7)
+                    height: Style.space(7)
+                    radius: width / 2
+                    color: index < panel.game.home.timeouts ? panel.ink : "transparent"
+                    border.color: panel.ink
+                    border.width: 1
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        Text {
+          width: parent.width
+          horizontalAlignment: Text.AlignHCenter
+          visible: panel.downLabel(panel.game) !== ""
+          text: panel.downLabel(panel.game)
+          color: panel.ink
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+        }
+
+        Text {
+          width: parent.width
+          horizontalAlignment: Text.AlignHCenter
+          text: panel.game.away.name + " at " + panel.game.home.name
+          color: panel.ink
+          opacity: 0.7
+          font.family: Style.font.family
+          font.pixelSize: Style.font.bodySmall
+          elide: Text.ElideRight
+        }
+      }
+    }
+
+    Ui.KeyboardPanel {
+      id: popup
+      anchorItem: panel.anchorItem
+      owner: panel.barIdentity
+      bar: panel.bar
+      open: panel.opened
+      centerOnBar: false
+      focusTarget: keyCatcher
+      contentWidth: popup.fittedContentWidth(Style.space(440))
+      contentHeight: popup.fittedContentHeight(page.implicitHeight, Style.space(520))
+
+      Ui.PanelKeyCatcher {
+        id: keyCatcher
+        anchors.fill: parent
+        blocked: searchField.activeFocus
+        onCloseRequested: panel.close()
+
+        Flickable {
+          id: scroller
+          anchors.fill: parent
+          contentWidth: width
+          contentHeight: page.implicitHeight
+          clip: true
+          boundsBehavior: Flickable.StopAtBounds
+          interactive: contentHeight > height
+
+          Column {
+            id: page
+            width: scroller.width
+            spacing: Style.space(12)
+
+            Column {
+              width: parent.width
+              spacing: Style.space(8)
+              visible: panel.viewName === "pick"
+
+              Text {
+                width: parent.width
+                text: "Which teams do you want to follow?"
+                color: panel.ink
+                font.family: Style.font.family
+                font.pixelSize: Style.font.title
+                font.bold: true
+                wrapMode: Text.WordWrap
+              }
+
+              Text {
+                width: parent.width
+                text: "Pick one or more. The scoreboard shows up on game day."
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+              }
+
+              Column {
+                width: parent.width
+                spacing: Style.space(4)
+                visible: panel.followedTeams.length > 0
+
+                Text {
+                  text: "Following"
+                  color: panel.ink
+                  opacity: 0.7
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.bodySmall
+                }
+
+                Repeater {
+                  model: panel.followedTeams.length
+
+                  delegate: Item {
+                    required property int index
+                    readonly property var team: panel.followedTeams[index]
+                    width: parent.width
+                    height: Math.max(nameLabel.implicitHeight, removeButton.implicitHeight)
+
+                    Text {
+                      id: nameLabel
+                      width: parent.width - removeButton.implicitWidth - Style.space(8)
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: team ? team.name : ""
+                      color: panel.ink
+                      font.family: Style.font.family
+                      font.pixelSize: Style.font.body
+                      elide: Text.ElideRight
+                    }
+
+                    Ui.Button {
+                      id: removeButton
+                      anchors.right: parent.right
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: "Remove"
+                      foreground: panel.ink
+                      onClicked: if (team) panel.unfollow(team.id)
+                    }
+                  }
+                }
+
+                Ui.Button {
+                  text: "Show scoreboard"
+                  foreground: panel.ink
+                  onClicked: {
+                    panel.viewName = "game"
+                    searchField.focus = false
+                  }
+                }
+              }
+
+              Ui.TextField {
+                id: searchField
+                width: parent.width
+                placeholderText: "Search teams"
+                text: panel.query
+                foreground: panel.ink
+                onTextChanged: panel.applyQuery(text)
+                Keys.onEscapePressed: function(event) {
+                  if (text !== "") {
+                    text = ""
+                  } else {
+                    panel.close()
+                  }
+                  event.accepted = true
+                }
+              }
+
+              Text {
+                width: parent.width
+                visible: panel.catalogLoading
+                text: "Loading teams…"
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              Text {
+                width: parent.width
+                visible: panel.catalogFailed && !panel.catalogLoading
+                text: "Couldn't load the team list."
+                color: panel.ink
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+              }
+
+              Ui.Button {
+                visible: panel.catalogFailed && !panel.catalogLoading
+                text: "Try again"
+                foreground: panel.ink
+                onClicked: {
+                  panel.catalogFailed = false
+                  panel.ensureCatalog()
+                }
+              }
+
+              Text {
+                width: parent.width
+                visible: !panel.catalogLoading && !panel.catalogFailed && panel.query.trim().length < 2
+                text: "Type at least two letters, such as Ohio or OSU."
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+              }
+
+              Text {
+                width: parent.width
+                visible: !panel.catalogLoading && panel.query.trim().length >= 2 && panel.matches.length === 0 && panel.catalog.length > 0
+                text: "No teams match."
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              Repeater {
+                model: panel.matches.length
+
+                delegate: Rectangle {
+                  required property int index
+                  readonly property var team: panel.matches[index]
+                  width: parent.width
+                  height: Style.space(40)
+                  radius: Style.cornerRadius
+                  color: rowMouse.containsMouse ? Qt.rgba(panel.ink.r, panel.ink.g, panel.ink.b, 0.08) : "transparent"
+
+                  Image {
+                    id: logo
+                    anchors.left: parent.left
+                    anchors.leftMargin: Style.space(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.space(22)
+                    height: Style.space(22)
+                    source: team && team.logo ? team.logo : ""
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    visible: team && team.logo !== ""
+                  }
+
+                  Text {
+                    anchors.left: logo.right
+                    anchors.leftMargin: Style.space(8)
+                    anchors.right: abbrLabel.left
+                    anchors.rightMargin: Style.space(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: team ? team.name : ""
+                    color: panel.ink
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                    elide: Text.ElideRight
+                  }
+
+                  Text {
+                    id: abbrLabel
+                    anchors.right: parent.right
+                    anchors.rightMargin: Style.space(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: team ? team.abbr : ""
+                    color: panel.ink
+                    opacity: 0.7
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.bodySmall
+                  }
+
+                  MouseArea {
+                    id: rowMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: if (team) panel.choose(team)
+                  }
+                }
+              }
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(14)
+              visible: panel.viewName === "game"
+
+              Row {
+                width: parent.width
+
+                Ui.Button {
+                  text: "Teams"
+                  foreground: panel.ink
+                  onClicked: panel.showTeams()
+                }
+              }
+
+              Column {
+                width: parent.width
+                spacing: Style.space(6)
+                visible: !panel.hasGame
+
+                Text {
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  text: panel.busy ? "Checking today's scoreboard…" : "No game today."
+                  color: panel.ink
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.title
+                  font.bold: true
+                  wrapMode: Text.WordWrap
+                }
+
+                Text {
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  visible: panel.followedLine !== "" && !panel.busy
+                  text: panel.followedLine
+                  color: panel.ink
+                  opacity: 0.75
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.body
+                  wrapMode: Text.WordWrap
+                }
+              }
+
+              Loader {
+                id: boardLoader
+                width: parent.width
+                active: panel.hasGame
+                visible: active
+                sourceComponent: scoreboardView
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   Ui.WidgetButton {
@@ -72,12 +874,16 @@ Ui.BarWidget {
     tooltipText: root.hoverText
     labelVisible: false
     hasVisualContent: true
+    active: root.opened
     fixedWidth: root.vertical
       ? root.barSize
       : (contentRow.implicitWidth + Style.spacing.controlPaddingX * 2)
     fixedHeight: root.barSize
 
-    onPressed: root.refresh()
+    onPressed: function(buttonCode) {
+      if (buttonCode === Qt.MiddleButton) root.refresh()
+      else root.toggle()
+    }
 
     Row {
       id: contentRow

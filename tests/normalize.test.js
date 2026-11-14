@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { fieldSpot, normalize, scoreText } = loadLibrary();
+const { downLabel, fieldSpot, inkColor, normalize, scoreText, teamIdsFromSettings } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -360,6 +360,46 @@ test("fieldSpot labels the yard line from the home goal toward the away goal", (
   assert.deepEqual(plain(fieldSpot(65, "OSU", "NU")), { side: "away", yard: 35, label: "NU 35" });
   assert.deepEqual(plain(fieldSpot(100, "OSU", "NU")), { side: "away", yard: 0, label: "NU 0" });
   assert.equal(fieldSpot(null, "OSU", "NU"), null);
+});
+
+test("no chosen team and a list of teams both resolve", () => {
+  assert.equal(normalize(load("live.json"), "").phase, "none");
+  assert.equal(normalize(load("live.json"), []).teamId, "");
+  const merged = { events: [...load("no-team.json").events, ...load("live.json").events] };
+  const state = normalize(merged, ["26", "194"]);
+  assert.equal(state.eventId, "401858522");
+  assert.equal(state.phase, "live");
+  assert.equal(state.teamId, "194");
+  assert.equal(scoreText(state), "13 - 21");
+});
+
+test("down label and ink color", () => {
+  const state = normalize({
+    events: [game({
+      id: "spot",
+      date: "2026-11-14T17:00Z",
+      state: "in",
+      homeId: "194",
+      awayId: "77",
+      homeAbbr: "OSU",
+      awayAbbr: "NU",
+      down: 2,
+      distance: 11,
+      yardLine: 44,
+    })],
+  }, "194");
+  assert.equal(downLabel(state), "2nd & 11 at OSU 44");
+  assert.equal(downLabel(normalize(load("live.json"), "194")), "");
+  assert.equal(inkColor("#ba0c2f"), "#ba0c2f");
+  assert.equal(inkColor("#000000"), "");
+  assert.equal(inkColor(""), "");
+});
+
+test("settings remember a team list and a single legacy id", () => {
+  assert.deepEqual(plain(teamIdsFromSettings({ teamIds: ["194", "77"] })), ["194", "77"]);
+  assert.deepEqual(plain(teamIdsFromSettings({ teamId: "194" })), ["194"]);
+  assert.deepEqual(plain(teamIdsFromSettings({})), []);
+  assert.deepEqual(plain(teamIdsFromSettings(null)), []);
 });
 
 test("empty and broken payloads collapse to an empty state", () => {

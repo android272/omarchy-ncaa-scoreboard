@@ -13,11 +13,38 @@ const PHASE_BY_STATE = {
   post: "final",
 };
 
+function wantedIds(teamId) {
+  if (Array.isArray(teamId)) {
+    var ids = [];
+    for (var i = 0; i < teamId.length; i++) {
+      if (teamId[i] != null && String(teamId[i]) !== "") ids.push(String(teamId[i]));
+    }
+    return ids;
+  }
+  if (teamId == null || String(teamId) === "") return [];
+  return [String(teamId)];
+}
+
+function teamIdsFromSettings(settings) {
+  var ids = [];
+  var saved = settings && settings.teamIds;
+  if (saved && typeof saved.length === "number") {
+    for (var i = 0; i < saved.length; i++) {
+      if (saved[i] != null && String(saved[i]) !== "") ids.push(String(saved[i]));
+    }
+  }
+  if (!ids.length && settings && settings.teamId != null && String(settings.teamId) !== "")
+    ids.push(String(settings.teamId));
+  return ids;
+}
+
 function normalize(payload, teamId) {
-  const id = String(teamId);
+  const ids = wantedIds(teamId);
+  if (!ids.length) return emptyState("");
   const events = payload && Array.isArray(payload.events) ? payload.events : [];
-  const event = pickEvent(events.filter((item) => eventHasTeam(item, id)));
-  if (!event) return emptyState(id);
+  const event = pickEvent(events.filter((item) => eventHasTeam(item, ids)));
+  if (!event) return emptyState(ids[0]);
+  const id = primaryId(event, ids);
 
   const competition = event.competitions[0];
   const status = competition.status || {};
@@ -46,6 +73,30 @@ function normalize(payload, teamId) {
     home,
     away,
   };
+}
+
+function downLabel(state) {
+  if (!state || state.down == null) return "";
+  var names = ["", "1st", "2nd", "3rd", "4th"];
+  var name = names[state.down] || (state.down + "th");
+  var distance = state.distance === 0 ? "Goal" : (state.distance == null ? "" : String(state.distance));
+  var spot = fieldSpot(state.yardLine, state.home && state.home.abbr, state.away && state.away.abbr);
+  var line = name + (distance ? " & " + distance : "");
+  if (spot) line += " at " + spot.label;
+  return line;
+}
+
+function inkColor(hex) {
+  if (typeof hex !== "string") return "";
+  var raw = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return "";
+  var r = parseInt(raw.slice(0, 2), 16);
+  var g = parseInt(raw.slice(2, 4), 16);
+  var b = parseInt(raw.slice(4, 6), 16);
+  var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  // Ohio State scarlet (#ba0c2f) is about 0.20. Near-black still falls back.
+  if (lum < 0.18) return "";
+  return "#" + raw.toLowerCase();
 }
 
 // Bar text is the away score, then the home score: "13 - 21".
@@ -103,13 +154,32 @@ function pickEvent(events) {
   })[0];
 }
 
-function eventHasTeam(event, teamId) {
-  const competition = event && event.competitions && event.competitions[0];
-  if (!competition || !Array.isArray(competition.competitors)) return false;
-  return competition.competitors.some((row) => {
-    const team = row && row.team;
-    return team && team.id != null && String(team.id) === teamId;
-  });
+function eventHasTeam(event, ids) {
+  var present = teamIdsOn(event);
+  for (var i = 0; i < ids.length; i++) {
+    if (present[ids[i]]) return true;
+  }
+  return false;
+}
+
+function primaryId(event, ids) {
+  var present = teamIdsOn(event);
+  for (var i = 0; i < ids.length; i++) {
+    if (present[ids[i]]) return ids[i];
+  }
+  return ids.length ? ids[0] : "";
+}
+
+function teamIdsOn(event) {
+  var present = {};
+  var competition = event && event.competitions && event.competitions[0];
+  var competitors = competition && competition.competitors;
+  if (!competitors) return present;
+  for (var i = 0; i < competitors.length; i++) {
+    var team = competitors[i] && competitors[i].team;
+    if (team && team.id != null) present[String(team.id)] = true;
+  }
+  return present;
 }
 
 function eventState(event) {

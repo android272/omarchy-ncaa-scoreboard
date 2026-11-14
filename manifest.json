@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "author": "Andrew Pullins",
   "license": "MIT",
-  "description": "College football score for one team on the Omarchy bar.",
+  "description": "College football scores for the teams you follow, on the Omarchy bar.",
   "keywords": [
     "ncaa",
     "football",
@@ -17,11 +17,11 @@
     "bar-widget"
   ],
   "entryPoints": {
-    "barWidget": "BarWidget.qml"
+    "barWidget": "././././BarWidget.qml"
   },
   "barWidget": {
     "displayName": "NCAA Scoreboard",
-    "description": "A football and the current score.",
+    "description": "Follow college football teams and open the scoreboard on game day.",
     "category": "Info",
     "aliases": [
       "ncaa",
@@ -30,16 +30,6 @@
       "ohio state"
     ],
     "allowMultiple": false,
-    "defaultSection": "right",
-    "defaults": {
-      "teamId": "194"
-    },
-    "schema": [
-      {
-        "key": "teamId",
-        "type": "string",
-        "label": "ESPN team id"
-      }
-    ]
+    "defaultSection": "right"
   }
 }

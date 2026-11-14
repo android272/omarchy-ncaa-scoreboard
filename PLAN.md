@@ -1,6 +1,6 @@
 # NCAA Scoreboard
 
-Omarchy top-bar plugin for one college football team. The default team is Ohio State (ESPN id 194). The bar shows a short live score. A click opens a scoreboard panel with the clock, down and distance, timeouts, and, in a later phase, a field-position graphic.
+Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard. A field-position graphic comes in a later phase.
 
 This file is the working plan. Each session does one phase. The next phase starts only after the current one meets its checks.
 
@@ -8,26 +8,26 @@ This file is the working plan. Each session does one phase. The next phase start
 
 - Phase 0, this plan: done
 - Phase 1, data normalizer: done
-- Phase 2, bar widget: in progress. The pill is a football plus the score as `away - home`, for example `13 - 21`. Abbreviations stay on the tooltip. Hiding on off days and the panel are still open.
+- Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
+- Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
 
 ## Product
 
 ### Bar
 
 - Standard bar height. Default section is `right`.
-- Live (`status.state == "in"`): a football and the score as away-home, for example `13 - 21`. The tooltip names the teams.
-- Scheduled (`pre`): local kickoff time.
-- Final (`post`): final score through the end of that local day.
-- No game for the followed team: the widget hides.
-- Left click opens the panel.
+- The pill stays visible: a football, and the score as away-home when a followed team has a game, for example `13 - 21`. The tooltip names the teams.
+- No team followed yet: the football only. Click it to choose teams.
+- Left click opens the panel. Middle click refreshes.
 
 ### Panel
 
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
-- Both logos, both scores, quarter, clock, down and distance, and timeout marks.
+- Until a team is saved, the panel asks which teams to follow. Search needs two characters.
+- After a choice, today's game is the scoreboard: both logos, both scores, quarter, clock, down and distance, and timeout marks. Pregame shows the kickoff. Final shows the word Final.
+- No game today: a short empty state, not a 0-0 board.
 - Team colors come from ESPN: `#` plus `team.color`.
-- Pregame shows the kickoff. Final shows the score and the word Final.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
 
 ## Decisions
@@ -36,18 +36,18 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 | --- | --- |
 | Plugin id | `android272.ncaa-scoreboard` |
 | Kind | `bar-widget` only |
-| Default team | `194` (Ohio State), overridable |
+| Followed teams | None until chosen in the panel. Stored as `teamIds` on the bar entry. |
 | Data | ESPN site scoreboard. No API key |
 | Fetch | `curl` through `Quickshell.Io.Process`, same approach as the weather plugin |
 | Logic | Plain JS normalizer, tested in Node against saved fixtures |
-| Settings | Manifest `defaults` and `schema`, stored inline on the widget entry in `shell.json` |
+| Settings | `teamIds` inline on the bar entry. No default team in the manifest. |
 | Dev install | Symlink this repo to `~/.config/omarchy/plugins/<id>/` |
 | License | MIT, added with the first code |
 
 v1 settings:
 
-- `teamId` (string, default `194`)
-- `offDay` (enum: `hide` or `icon`, default `hide`)
+- `teamIds` (list of ESPN team ids, empty until the panel saves a choice)
+- `offDay` (enum: `hide` or `icon`, default `hide`) is still later
 
 Poll intervals stay in code. Poll every 15 seconds when the game is live, or when it is scheduled and kickoff is inside two hours. Otherwise poll every 60 seconds. A failed fetch keeps the last good state and sets `stale: true`.
 
@@ -183,20 +183,20 @@ Done. `scripts/check.sh` passes, and `node scoreboard.js --team 194` printed the
 ### Phase 2 — Bar widget
 
 - `manifest.json`, `BarWidget.qml`, and a poller that calls the normalizer.
-- Live score, pregame kickoff, final score, and a hidden widget when `phase` is `none`.
-- Click is unwired, or it opens an empty panel shell if that is the smaller change. No scoreboard layout yet.
+- The pill stays visible so it can open the team picker. It adds `away - home` when a followed team has a game.
 - `omarchy plugin validate` passes.
-- Symlink install. Enable only after a yes.
+- Symlink install, enabled on the right side.
 
-Done when the pill matches a live or fixture state, and the widget hides for `none`.
+Done. The pill is the football until a team with a game today is followed.
 
 ### Phase 3 — Scoreboard panel
 
-- `Panel.qml`: logos, scores, quarter, clock, down and distance, timeout marks, team colors.
-- Pregame shows the kickoff. Final shows the final score and the word Final.
-- Stale data stays on screen with a quiet stale mark.
+- Opening the panel with no saved teams asks which teams to follow.
+- Choosing a team writes `teamIds` and shows today's game: logos, scores, quarter, clock, down and distance, timeout marks, team colors.
+- Pregame shows the kickoff. Final shows the final score and the word Final. No game today stays an empty state.
+- The live widget keeps this panel inline in `BarWidget.qml`. `Panel.qml` is the same layout for the next shell start.
 
-Done when a click opens the panel and the fields match the normalized state.
+The team question and the game view are in the running widget. A click opens the popup. A look at the open panel on screen is still owed: the session was locked and the display was off.
 
 ### Phase 4 — Field position
 
