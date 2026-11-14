@@ -69,6 +69,19 @@ Ui.Panel {
     Qt.callLater(function() { if (root.opened) searchField.forceActiveFocus() })
   }
 
+  function showSettings() {
+    root.viewName = "settings"
+    searchField.focus = false
+  }
+
+  function clearTeams() {
+    if (!root.hostWidget) return
+    root.hostWidget.saveTeams([])
+    root.applyQuery("")
+    searchField.text = ""
+    root.showTeams()
+  }
+
   function ensureCatalog() {
     if (root.catalog.length || catalogProc.running) return
     root.catalogFailed = false
@@ -447,6 +460,12 @@ Ui.Panel {
                   searchField.focus = false
                 }
               }
+
+              Ui.Button {
+                text: "Settings"
+                foreground: root.ink
+                onClicked: root.showSettings()
+              }
             }
 
             Ui.TextField {
@@ -583,11 +602,18 @@ Ui.Panel {
 
             Row {
               width: parent.width
+              spacing: Style.space(8)
 
               Ui.Button {
                 text: "Teams"
                 foreground: root.ink
                 onClicked: root.showTeams()
+              }
+
+              Ui.Button {
+                text: "Settings"
+                foreground: root.ink
+                onClicked: root.showSettings()
               }
             }
 
@@ -626,6 +652,80 @@ Ui.Panel {
               active: root.hasGame
               visible: active
               sourceComponent: scoreboardView
+            }
+          }
+
+          Column {
+            width: parent.width
+            spacing: Style.space(12)
+            visible: root.viewName === "settings"
+
+            Row {
+              width: parent.width
+              spacing: Style.space(8)
+
+              Ui.Button {
+                text: "Scoreboard"
+                foreground: root.ink
+                visible: root.teamIds.length > 0
+                onClicked: root.viewName = "game"
+              }
+
+              Ui.Button {
+                text: "Teams"
+                foreground: root.ink
+                onClicked: root.showTeams()
+              }
+            }
+
+            Text {
+              width: parent.width
+              text: "Settings"
+              color: root.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.title
+              font.bold: true
+            }
+
+            Text {
+              width: parent.width
+              text: root.teamIds.length ? "Following" : "No team followed."
+              color: root.ink
+              opacity: root.teamIds.length ? 0.7 : 1
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              wrapMode: Text.WordWrap
+            }
+
+            Repeater {
+              model: root.followedTeams.length
+              delegate: Text {
+                required property int index
+                width: parent.width
+                text: root.followedTeams[index] ? root.followedTeams[index].name : ""
+                color: root.ink
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                elide: Text.ElideRight
+              }
+            }
+
+            Ui.Button {
+              visible: root.teamIds.length > 0
+              text: root.teamIds.length > 1 ? "Clear teams" : "Clear team"
+              foreground: root.ink
+              onClicked: root.clearTeams()
+            }
+
+            Text {
+              width: parent.width
+              visible: root.teamIds.length > 0
+              text: "The bar goes back to the football until you pick a team."
+              color: root.ink
+              opacity: 0.7
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              wrapMode: Text.WordWrap
             }
           }
         }

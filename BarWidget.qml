@@ -202,6 +202,19 @@ Ui.BarWidget {
       Qt.callLater(function() { if (panel.opened) searchField.forceActiveFocus() })
     }
 
+    function showSettings() {
+      panel.viewName = "settings"
+      searchField.focus = false
+    }
+
+    function clearTeams() {
+      if (!panel.hostWidget) return
+      panel.hostWidget.saveTeams([])
+      panel.applyQuery("")
+      searchField.text = ""
+      panel.showTeams()
+    }
+
     function ensureCatalog() {
       if (panel.catalog.length || catalogProc.running) return
       panel.catalogFailed = false
@@ -680,6 +693,12 @@ Ui.BarWidget {
                     searchField.focus = false
                   }
                 }
+
+                Ui.Button {
+                  text: "Settings"
+                  foreground: panel.ink
+                  onClicked: panel.showSettings()
+                }
               }
 
               Ui.TextField {
@@ -816,11 +835,18 @@ Ui.BarWidget {
 
               Row {
                 width: parent.width
+                spacing: Style.space(8)
 
                 Ui.Button {
                   text: "Teams"
                   foreground: panel.ink
                   onClicked: panel.showTeams()
+                }
+
+                Ui.Button {
+                  text: "Settings"
+                  foreground: panel.ink
+                  onClicked: panel.showSettings()
                 }
               }
 
@@ -859,6 +885,80 @@ Ui.BarWidget {
                 active: panel.hasGame
                 visible: active
                 sourceComponent: scoreboardView
+              }
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(12)
+              visible: panel.viewName === "settings"
+
+              Row {
+                width: parent.width
+                spacing: Style.space(8)
+
+                Ui.Button {
+                  text: "Scoreboard"
+                  foreground: panel.ink
+                  visible: panel.teamIds.length > 0
+                  onClicked: panel.viewName = "game"
+                }
+
+                Ui.Button {
+                  text: "Teams"
+                  foreground: panel.ink
+                  onClicked: panel.showTeams()
+                }
+              }
+
+              Text {
+                width: parent.width
+                text: "Settings"
+                color: panel.ink
+                font.family: Style.font.family
+                font.pixelSize: Style.font.title
+                font.bold: true
+              }
+
+              Text {
+                width: parent.width
+                text: panel.teamIds.length ? "Following" : "No team followed."
+                color: panel.ink
+                opacity: panel.teamIds.length ? 0.7 : 1
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+              }
+
+              Repeater {
+                model: panel.followedTeams.length
+                delegate: Text {
+                  required property int index
+                  width: parent.width
+                  text: panel.followedTeams[index] ? panel.followedTeams[index].name : ""
+                  color: panel.ink
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.body
+                  elide: Text.ElideRight
+                }
+              }
+
+              Ui.Button {
+                visible: panel.teamIds.length > 0
+                text: panel.teamIds.length > 1 ? "Clear teams" : "Clear team"
+                foreground: panel.ink
+                onClicked: panel.clearTeams()
+              }
+
+              Text {
+                width: parent.width
+                visible: panel.teamIds.length > 0
+                text: "The bar goes back to the football until you pick a team."
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
               }
             }
           }

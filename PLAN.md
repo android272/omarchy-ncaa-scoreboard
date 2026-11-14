@@ -27,6 +27,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
 - After a choice, today's game is the scoreboard: both logos, both scores, quarter, clock, down and distance, and timeout marks. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
+- Settings can clear the followed teams and return to the team question.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
 
