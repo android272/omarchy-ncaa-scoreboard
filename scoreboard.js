@@ -99,6 +99,25 @@ function inkColor(hex) {
   return "#" + raw.toLowerCase();
 }
 
+function sectionFill(hex) {
+  if (typeof hex !== "string") return "";
+  var raw = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return "";
+  return "#" + raw.toLowerCase();
+}
+
+// Ink that stays readable on a section painted with the team color.
+function sectionInk(hex) {
+  var fill = sectionFill(hex);
+  if (!fill) return "";
+  var raw = fill.slice(1);
+  var r = parseInt(raw.slice(0, 2), 16);
+  var g = parseInt(raw.slice(2, 4), 16);
+  var b = parseInt(raw.slice(4, 6), 16);
+  var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return lum >= 0.62 ? "#161616" : "#ffffff";
+}
+
 // Bar text is the away score, then the home score: "13 - 21".
 function scoreText(state) {
   if (!state || !state.home || !state.away) return "";

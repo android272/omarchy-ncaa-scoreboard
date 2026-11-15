@@ -294,6 +294,36 @@ Ui.BarWidget {
       return "#" + raw.toLowerCase()
     }
 
+    function plainHex(hex) {
+      if (typeof hex !== "string") return ""
+      var raw = hex.replace("#", "")
+      if (!/^[0-9a-fA-F]{6}$/.test(raw)) return ""
+      return raw.toLowerCase()
+    }
+
+    function sectionFill(hex) {
+      if (Scoreboard.sectionFill) {
+        var fromLib = Scoreboard.sectionFill(hex)
+        return fromLib || "transparent"
+      }
+      var raw = plainHex(hex)
+      return raw ? "#" + raw : "transparent"
+    }
+
+    function sectionInk(hex) {
+      if (!plainHex(hex)) return panel.ink
+      if (Scoreboard.sectionInk) {
+        var fromLib = Scoreboard.sectionInk(hex)
+        if (fromLib) return fromLib
+      }
+      var raw = plainHex(hex)
+      var r = parseInt(raw.slice(0, 2), 16)
+      var g = parseInt(raw.slice(2, 4), 16)
+      var b = parseInt(raw.slice(4, 6), 16)
+      var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+      return lum >= 0.62 ? "#161616" : "#ffffff"
+    }
+
     function teamsFromCatalog(payload) {
       var teams = []
       var sports = payload && payload.sports
@@ -411,13 +441,20 @@ Ui.BarWidget {
           Item {
             id: awaySide
             width: (parent.width - Style.space(120) - Style.space(16)) / 2
-            height: Math.max(awayLogo.height, awayStack.implicitHeight)
+            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(16)
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+              anchors.fill: parent
+              radius: Style.cornerRadius
+              color: panel.sectionFill(panel.game.away.color)
+            }
 
             Image {
               id: awayLogo
               anchors.left: parent.left
+              anchors.leftMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               width: Style.space(48)
               height: Style.space(48)
@@ -439,7 +476,7 @@ Ui.BarWidget {
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
                 text: panel.game.away.abbr
-                color: panel.ink
+                color: panel.sectionInk(panel.game.away.color)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: panel.game.possessionTeamId === panel.game.away.id
@@ -450,7 +487,7 @@ Ui.BarWidget {
                 width: parent.width
                 horizontalAlignment: Text.AlignLeft
                 text: panel.game.away.score == null ? "" : String(panel.game.away.score)
-                color: panel.scoreInk(panel.game.away.color)
+                color: panel.sectionInk(panel.game.away.color)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.displayLarge
                 font.bold: true
@@ -472,8 +509,8 @@ Ui.BarWidget {
                       width: Style.space(7)
                       height: Style.space(7)
                       radius: width / 2
-                      color: index < panel.game.away.timeouts ? panel.ink : "transparent"
-                      border.color: panel.ink
+                      color: index < panel.game.away.timeouts ? panel.sectionInk(panel.game.away.color) : "transparent"
+                      border.color: panel.sectionInk(panel.game.away.color)
                       border.width: 1
                     }
                   }
@@ -504,9 +541,15 @@ Ui.BarWidget {
           Item {
             id: homeSide
             width: awaySide.width
-            height: Math.max(homeLogo.height, homeStack.implicitHeight)
+            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(16)
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+              anchors.fill: parent
+              radius: Style.cornerRadius
+              color: panel.sectionFill(panel.game.home.color)
+            }
 
             Column {
               id: homeStack
@@ -521,7 +564,7 @@ Ui.BarWidget {
                 width: parent.width
                 horizontalAlignment: Text.AlignRight
                 text: panel.game.home.abbr
-                color: panel.ink
+                color: panel.sectionInk(panel.game.home.color)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: panel.game.possessionTeamId === panel.game.home.id
@@ -532,7 +575,7 @@ Ui.BarWidget {
                 width: parent.width
                 horizontalAlignment: Text.AlignRight
                 text: panel.game.home.score == null ? "" : String(panel.game.home.score)
-                color: panel.scoreInk(panel.game.home.color)
+                color: panel.sectionInk(panel.game.home.color)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.displayLarge
                 font.bold: true
@@ -555,8 +598,8 @@ Ui.BarWidget {
                       width: Style.space(7)
                       height: Style.space(7)
                       radius: width / 2
-                      color: index < panel.game.home.timeouts ? panel.ink : "transparent"
-                      border.color: panel.ink
+                      color: index < panel.game.home.timeouts ? panel.sectionInk(panel.game.home.color) : "transparent"
+                      border.color: panel.sectionInk(panel.game.home.color)
                       border.width: 1
                     }
                   }
@@ -567,6 +610,7 @@ Ui.BarWidget {
             Image {
               id: homeLogo
               anchors.right: parent.right
+              anchors.rightMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               width: Style.space(48)
               height: Style.space(48)

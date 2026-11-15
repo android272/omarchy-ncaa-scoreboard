@@ -136,6 +136,36 @@ Ui.Panel {
     return color || root.ink
   }
 
+  function plainHex(hex) {
+    if (typeof hex !== "string") return ""
+    var raw = hex.replace("#", "")
+    if (!/^[0-9a-fA-F]{6}$/.test(raw)) return ""
+    return raw.toLowerCase()
+  }
+
+  function sectionFill(hex) {
+    if (Scoreboard.sectionFill) {
+      var fromLib = Scoreboard.sectionFill(hex)
+      return fromLib || "transparent"
+    }
+    var raw = plainHex(hex)
+    return raw ? "#" + raw : "transparent"
+  }
+
+  function sectionInk(hex) {
+    if (!plainHex(hex)) return root.ink
+    if (Scoreboard.sectionInk) {
+      var fromLib = Scoreboard.sectionInk(hex)
+      if (fromLib) return fromLib
+    }
+    var raw = plainHex(hex)
+    var r = parseInt(raw.slice(0, 2), 16)
+    var g = parseInt(raw.slice(2, 4), 16)
+    var b = parseInt(raw.slice(4, 6), 16)
+    var lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+    return lum >= 0.62 ? "#161616" : "#ffffff"
+  }
+
   Process {
     id: catalogProc
     command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Teams.TEAMS_URL]
@@ -178,13 +208,20 @@ Ui.Panel {
         Item {
           id: awaySide
           width: (parent.width - Style.space(120) - Style.space(16)) / 2
-          height: Math.max(awayLogo.height, awayStack.implicitHeight)
+          height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(16)
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
+
+          Rectangle {
+            anchors.fill: parent
+            radius: Style.cornerRadius
+            color: root.sectionFill(root.game.away.color)
+          }
 
           Image {
             id: awayLogo
             anchors.left: parent.left
+            anchors.leftMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(48)
             height: Style.space(48)
@@ -206,7 +243,7 @@ Ui.Panel {
               width: parent.width
               horizontalAlignment: Text.AlignLeft
               text: root.game.away.abbr
-              color: root.ink
+              color: root.sectionInk(root.game.away.color)
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: root.game.possessionTeamId === root.game.away.id
@@ -217,7 +254,7 @@ Ui.Panel {
               width: parent.width
               horizontalAlignment: Text.AlignLeft
               text: root.game.away.score == null ? "" : String(root.game.away.score)
-              color: root.scoreInk(root.game.away.color)
+              color: root.sectionInk(root.game.away.color)
               font.family: Style.font.family
               font.pixelSize: Style.font.displayLarge
               font.bold: true
@@ -239,8 +276,8 @@ Ui.Panel {
                     width: Style.space(7)
                     height: Style.space(7)
                     radius: width / 2
-                    color: index < root.game.away.timeouts ? root.ink : "transparent"
-                    border.color: root.ink
+                    color: index < root.game.away.timeouts ? root.sectionInk(root.game.away.color) : "transparent"
+                    border.color: root.sectionInk(root.game.away.color)
                     border.width: 1
                   }
                 }
@@ -271,9 +308,15 @@ Ui.Panel {
         Item {
           id: homeSide
           width: awaySide.width
-          height: Math.max(homeLogo.height, homeStack.implicitHeight)
+          height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(16)
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
+
+          Rectangle {
+            anchors.fill: parent
+            radius: Style.cornerRadius
+            color: root.sectionFill(root.game.home.color)
+          }
 
           Column {
             id: homeStack
@@ -288,7 +331,7 @@ Ui.Panel {
               width: parent.width
               horizontalAlignment: Text.AlignRight
               text: root.game.home.abbr
-              color: root.ink
+              color: root.sectionInk(root.game.home.color)
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: root.game.possessionTeamId === root.game.home.id
@@ -299,7 +342,7 @@ Ui.Panel {
               width: parent.width
               horizontalAlignment: Text.AlignRight
               text: root.game.home.score == null ? "" : String(root.game.home.score)
-              color: root.scoreInk(root.game.home.color)
+              color: root.sectionInk(root.game.home.color)
               font.family: Style.font.family
               font.pixelSize: Style.font.displayLarge
               font.bold: true
@@ -322,8 +365,8 @@ Ui.Panel {
                     width: Style.space(7)
                     height: Style.space(7)
                     radius: width / 2
-                    color: index < root.game.home.timeouts ? root.ink : "transparent"
-                    border.color: root.ink
+                    color: index < root.game.home.timeouts ? root.sectionInk(root.game.home.color) : "transparent"
+                    border.color: root.sectionInk(root.game.home.color)
                     border.width: 1
                   }
                 }
@@ -334,6 +377,7 @@ Ui.Panel {
           Image {
             id: homeLogo
             anchors.right: parent.right
+            anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(48)
             height: Style.space(48)

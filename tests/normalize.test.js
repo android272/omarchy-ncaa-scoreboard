@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { downLabel, fieldSpot, inkColor, normalize, scoreText, teamIdsFromSettings } = loadLibrary();
+const { downLabel, fieldSpot, inkColor, normalize, scoreText, sectionFill, sectionInk, teamIdsFromSettings } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -393,6 +393,14 @@ test("down label and ink color", () => {
   assert.equal(inkColor("#ba0c2f"), "#ba0c2f");
   assert.equal(inkColor("#000000"), "");
   assert.equal(inkColor(""), "");
+  assert.equal(sectionFill("#BA0C2F"), "#ba0c2f");
+  assert.equal(sectionFill("#4e2a84"), "#4e2a84");
+  assert.equal(sectionFill("nope"), "");
+  assert.equal(sectionFill(""), "");
+  assert.equal(sectionInk("#ba0c2f"), "#ffffff");
+  assert.equal(sectionInk("#4e2a84"), "#ffffff");
+  assert.equal(sectionInk("#ffcb05"), "#161616");
+  assert.equal(sectionInk(""), "");
 });
 
 test("settings remember a team list and a single legacy id", () => {
