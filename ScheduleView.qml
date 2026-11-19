@@ -19,11 +19,27 @@ Column {
   width: parent ? parent.width : 0
   spacing: Style.space(10)
 
+  // Byes belong to the timeline: before the first upcoming game they are past,
+  // after it they are future. They never take the "Next" highlight.
   function picked(final) {
     var out = []
     var list = root.games || []
+    var firstUpcoming = -1
     for (var i = 0; i < list.length; i++) {
-      if (final ? list[i].phase === "final" : list[i].phase !== "final") out.push(list[i])
+      if (list[i].phase === "pregame" || list[i].phase === "live") {
+        firstUpcoming = i
+        break
+      }
+    }
+    for (var j = 0; j < list.length; j++) {
+      var game = list[j]
+      var bye = game.isBye === true || game.phase === "bye"
+      if (final) {
+        if (game.phase === "final" || (bye && (firstUpcoming === -1 || j < firstUpcoming))) out.push(game)
+      } else if (game.phase === "pregame" || game.phase === "live" ||
+                 (bye && firstUpcoming !== -1 && j >= firstUpcoming)) {
+        out.push(game)
+      }
     }
     return out
   }

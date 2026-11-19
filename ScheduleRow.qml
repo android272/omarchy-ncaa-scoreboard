@@ -8,6 +8,7 @@ Rectangle {
   property var game: null
   property color ink: "#cacccc"
   property bool next: false
+  readonly property bool isBye: game && (game.isBye === true || game.phase === "bye")
 
   width: parent ? parent.width : 0
   height: row.implicitHeight + Style.space(12)
@@ -22,14 +23,22 @@ Rectangle {
     return Qt.formatDateTime(when, "ddd MMM d") + "\n" + Qt.formatDateTime(when, "h:mm AP")
   }
 
+  // A bye has no kickoff, so only its Saturday date is meaningful.
+  function dateOnlyText(iso) {
+    var when = new Date(iso)
+    if (isNaN(when.getTime())) return ""
+    return Qt.formatDateTime(when, "ddd MMM d")
+  }
+
   function detailText(info) {
+    if (root.isBye) return "No game"
     if (!info) return ""
     if (info.venue) return info.venue
     return info.detail || ""
   }
 
   function statusText(info) {
-    if (!info) return ""
+    if (!info || root.isBye) return ""
     if (info.phase === "final") return Schedule.resultText(info)
     if (info.phase === "live") return "In progress"
     if (root.next) return "Next"
@@ -49,7 +58,7 @@ Rectangle {
 
       Text {
         width: parent.width
-        text: root.game ? root.dateText(root.game.date) : ""
+        text: root.game ? (root.isBye ? root.dateOnlyText(root.game.date) : root.dateText(root.game.date)) : ""
         color: root.ink
         opacity: 0.8
         font.family: Style.font.family
@@ -64,6 +73,7 @@ Rectangle {
       spacing: Style.space(2)
 
       Row {
+        visible: !root.isBye
         width: parent.width
         spacing: Style.space(4)
 
@@ -132,6 +142,42 @@ Rectangle {
             border.width: 1
             visible: parent.status !== Image.Ready
           }
+        }
+      }
+
+      Row {
+        visible: root.isBye
+        width: parent.width
+        spacing: Style.space(6)
+
+        Image {
+          width: Style.space(22)
+          height: width
+          source: root.isBye && root.game.team ? root.game.team.logo : ""
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+          anchors.verticalCenter: parent.verticalCenter
+
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: Style.space(2)
+            radius: width / 2
+            color: "transparent"
+            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
+            border.width: 1
+            visible: parent.status !== Image.Ready
+          }
+        }
+
+        Text {
+          text: "BYE WEEK"
+          color: root.ink
+          opacity: 0.8
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          font.bold: true
+          anchors.verticalCenter: parent.verticalCenter
         }
       }
 

@@ -29,7 +29,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
 - After a choice, today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
-- The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
+- The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - Settings can clear the followed teams and return to the team question.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
@@ -71,7 +71,7 @@ The schedule tab uses one extra request, with no `season` parameter because the 
 GET https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/<teamId>/schedule
 ```
 
-Each event has `date`, `week.number`, `competitions[0].status.type.state` (`pre`/`in`/`post`), `shortDetail`, `venue.fullName`, and two competitors. A competitor carries `homeAway`, `winner`, `score.displayValue`, and `curatedRank.current` (`99` means unranked, normalized to `null`). Ranks are the feed's current curated rank, not the ranking on the day of an old game. `fixtures/schedule-194.json` keeps four events: two finals, the next pregame, and a later pregame.
+Each event has `date`, `week.number`, `competitions[0].status.type.state` (`pre`/`in`/`post`), `shortDetail`, `venue.fullName`, and two competitors. A competitor carries `homeAway`, `winner`, `score.displayValue`, and `curatedRank.current` (`99` means unranked, normalized to `null`). Ranks are the feed's current curated rank, not the ranking on the day of an old game. `fixtures/schedule-194.json` keeps four events: two finals, the next pregame, and a later pregame. A bye has no event — its week is missing. `normalizeSchedule` fills interior gaps between the lowest and highest week as `phase: "bye"` rows dated to the Saturday of that week (for example, Ohio State's 2026 week 8). It never invents byes before the first game or after the last.
 
 Fields the normalizer reads:
 
@@ -235,7 +235,7 @@ Done when that list has been tried against fixtures or a live game.
 
 - A `Schedule` button in the bar and standalone panels opens the tab.
 - One `Process` fetches `schedule.js:scheduleUrl(teamId)` and normalizes the payload into a dated list of games.
-- `ScheduleView.qml` uses the panel's `Flickable` as the scroll view. Results come first with `W`/`L` scores; upcoming games follow with the first marked `Next`. Each row shows both teams' logos, the local kickoff date/time, `vs`/`at` opponent, venue, and rank.
+- `ScheduleView.qml` uses the panel's `Flickable` as the scroll view. Results come first with `W`/`L` scores; upcoming games follow with the first marked `Next`. Each row shows both teams' logos, the local kickoff date/time, `vs`/`at` opponent, venue, and rank. Synthesized bye rows show `BYE WEEK`, the team logo, and the Saturday date (no kickoff time) instead.
 - With several followed teams, a selector reloads the chosen team's schedule. Changing teams mid-fetch discards the stale response. Fetch errors keep the last list and offer `Try again`.
 - Both panel variants wire the same view, props, and signals.
 

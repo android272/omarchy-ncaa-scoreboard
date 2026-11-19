@@ -11,7 +11,7 @@ function scheduleUrl(teamId) {
   return id ? SCHEDULE_ENDPOINT + encodeURIComponent(id) + "/schedule" : "";
 }
 
-function normalizeSchedule(payload, teamId) {
+function normalizeSchedule(payload, teamId, detectByes) {
   var id = String(teamId == null ? "" : teamId);
   var events = payload && Array.isArray(payload.events) ? payload.events : [];
   var games = [];
@@ -47,7 +47,79 @@ function normalizeSchedule(payload, teamId) {
   games.sort(function(a, b) {
     return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
   });
+  if (detectByes !== false) addByeWeeks(games, id);
   return games;
+}
+
+// ESPN has no event for a bye: the week is simply absent from the team's
+// schedule. Fill interior gaps so the season view keeps every week as a row.
+function addByeWeeks(games, teamId) {
+  if (!games.length) return;
+
+  var min = null;
+  var max = null;
+  var template = null;
+  for (var i = 0; i < games.length; i++) {
+    var week = games[i].week;
+    if (week != null && Number.isFinite(week)) {
+      if (min == null || week < min) min = week;
+      if (max == null || week > max) max = week;
+    }
+    if (!template && games[i].team && games[i].team.id === teamId) template = games[i].team;
+  }
+  if (min == null || max == null || max <= min) return;
+  if (!template) template = games[0].team;
+
+  for (var w = min; w <= max; w++) {
+    var played = false;
+    for (var j = 0; j < games.length; j++) {
+      if (games[j].week === w) { played = true; break; }
+    }
+    if (played) continue;
+
+    var before = null;
+    var after = null;
+    for (var k = 0; k < games.length; k++) {
+      var game = games[k];
+      if (game.week == null) continue;
+      if (game.week < w && (!before || game.week > before.week)) before = game;
+      if (game.week > w && (!after || game.week < after.week)) after = game;
+    }
+
+    games.push({
+      id: "bye-" + teamId + "-" + w,
+      date: byeDate(before, after, w),
+      phase: "bye",
+      isBye: true,
+      week: w,
+      detail: "Bye week",
+      venue: "",
+      isHome: false,
+      team: {
+        id: template.id, abbr: template.abbr, name: template.name,
+        logo: template.logo || "", rank: null, score: null, winner: false
+      },
+      opponent: null
+    });
+  }
+
+  games.sort(function(a, b) {
+    return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+  });
+}
+
+// Put the bye on the Saturday of its week, between the neighbouring games.
+function byeDate(before, after, week) {
+  var ms = null;
+  if (before && before.date) {
+    var start = Date.parse(before.date);
+    if (!isNaN(start)) ms = start + (week - before.week) * 7 * 86400000;
+  } else if (after && after.date) {
+    var end = Date.parse(after.date);
+    if (!isNaN(end)) ms = end - (after.week - week) * 7 * 86400000;
+  }
+  if (ms == null) return null;
+  return new Date(ms).toISOString();
 }
 
 function phaseOf(state) {
