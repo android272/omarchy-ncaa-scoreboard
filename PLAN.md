@@ -10,7 +10,7 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 1, data normalizer: done
 - Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
 - Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
-- Phase 6, team schedule tab: done. A scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
+- Phase 6, team schedule tab: done. Scoreboard and schedule are panes of one tab bar, switchable either way. The schedule is a scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
 
 ## Product
 
@@ -27,7 +27,7 @@ This file is the working plan. Each session does one phase. The next phase start
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
-- After a choice, today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
+- After a choice, `ViewTabs.qml` offers **Scoreboard** and **Schedule** pinned at the top of the panel, outside the `Flickable`, so they stay visible while either view scrolls. Both stay reachable; neither is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
 - The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted; the view opens scrolled to that next game. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - Settings can clear the followed teams and return to the team question.
@@ -155,6 +155,7 @@ Field.qml         Phase 4
 Football.qml      theme-colored off-day icon
 ScheduleView.qml  Phase 6 scroll view
 ScheduleRow.qml   Phase 6 game row
+ViewTabs.qml      Scoreboard / schedule tab bar
 scoreboard.js     Phase 1 normalizer
 schedule.js       Phase 6 schedule normalizer
 tests/            Node tests + headless QML smokes

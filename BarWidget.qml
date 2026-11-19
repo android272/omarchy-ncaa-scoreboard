@@ -226,6 +226,11 @@ Ui.BarWidget {
       searchField.focus = false
     }
 
+    function showGame() {
+      panel.viewName = "game"
+      searchField.focus = false
+    }
+
     function showSchedule() {
       panel.viewName = "schedule"
       searchField.focus = false
@@ -752,6 +757,7 @@ Ui.BarWidget {
         Flickable {
           id: scroller
           anchors.fill: parent
+          anchors.topMargin: viewTabs.visible ? viewTabs.height + Style.space(12) : 0
           contentWidth: width
           contentHeight: page.implicitHeight
           clip: true
@@ -991,12 +997,6 @@ Ui.BarWidget {
                 }
 
                 Ui.Button {
-                  text: "Schedule"
-                  foreground: panel.ink
-                  onClicked: panel.showSchedule()
-                }
-
-                Ui.Button {
                   text: "Settings"
                   foreground: panel.ink
                   onClicked: panel.showSettings()
@@ -1065,23 +1065,9 @@ Ui.BarWidget {
                 spacing: Style.space(8)
 
                 Ui.Button {
-                  text: "Scoreboard"
-                  foreground: panel.ink
-                  visible: panel.teamIds.length > 0
-                  onClicked: panel.viewName = "game"
-                }
-
-                Ui.Button {
                   text: "Teams"
                   foreground: panel.ink
                   onClicked: panel.showTeams()
-                }
-
-                Ui.Button {
-                  text: "Schedule"
-                  foreground: panel.ink
-                  visible: panel.teamIds.length > 0
-                  onClicked: panel.showSchedule()
                 }
               }
 
@@ -1136,6 +1122,20 @@ Ui.BarWidget {
               }
             }
           }
+        }
+
+        ViewTabs {
+          id: viewTabs
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          z: 2
+          visible: panel.teamIds.length > 0 && panel.viewName !== "pick"
+          currentView: panel.viewName === "schedule" ? "schedule"
+            : (panel.viewName === "game" ? "game" : "")
+          ink: panel.ink
+          onScoreboardSelected: panel.showGame()
+          onScheduleSelected: panel.showSchedule()
         }
       }
     }

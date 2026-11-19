@@ -82,6 +82,11 @@ Ui.Panel {
     searchField.focus = false
   }
 
+  function showGame() {
+    root.viewName = "game"
+    searchField.focus = false
+  }
+
   function showSchedule() {
     root.viewName = "schedule"
     searchField.focus = false
@@ -508,6 +513,7 @@ Ui.Panel {
       Flickable {
         id: scroller
         anchors.fill: parent
+        anchors.topMargin: viewTabs.visible ? viewTabs.height + Style.space(12) : 0
         contentWidth: width
         contentHeight: page.implicitHeight
         clip: true
@@ -747,12 +753,6 @@ Ui.Panel {
               }
 
               Ui.Button {
-                text: "Schedule"
-                foreground: root.ink
-                onClicked: root.showSchedule()
-              }
-
-              Ui.Button {
                 text: "Settings"
                 foreground: root.ink
                 onClicked: root.showSettings()
@@ -821,23 +821,9 @@ Ui.Panel {
               spacing: Style.space(8)
 
               Ui.Button {
-                text: "Scoreboard"
-                foreground: root.ink
-                visible: root.teamIds.length > 0
-                onClicked: root.viewName = "game"
-              }
-
-              Ui.Button {
                 text: "Teams"
                 foreground: root.ink
                 onClicked: root.showTeams()
-              }
-
-              Ui.Button {
-                text: "Schedule"
-                foreground: root.ink
-                visible: root.teamIds.length > 0
-                onClicked: root.showSchedule()
               }
             }
 
@@ -891,6 +877,20 @@ Ui.Panel {
               wrapMode: Text.WordWrap
             }
           }
+        }
+
+        ViewTabs {
+          id: viewTabs
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          z: 2
+          visible: root.teamIds.length > 0 && root.viewName !== "pick"
+          currentView: root.viewName === "schedule" ? "schedule"
+            : (root.viewName === "game" ? "game" : "")
+          ink: root.ink
+          onScoreboardSelected: root.showGame()
+          onScheduleSelected: root.showSchedule()
         }
       }
     }

@@ -22,7 +22,7 @@ if [[ -n "$qml_lint" ]]; then
     --block-scope-var-declaration disable \
     -i "$omarchy_root/shell/Commons/qmldir" \
     -i "$omarchy_root/shell/Ui/qmldir" \
-    Football.qml ScheduleRow.qml ScheduleView.qml BarWidget.qml Panel.qml
+    Football.qml ScheduleRow.qml ScheduleView.qml ViewTabs.qml BarWidget.qml Panel.qml
 else
   echo "qmllint was not found; skipped"
 fi
@@ -34,6 +34,7 @@ cp -a . "$stage/repo"
 cp -a tests/qml/stubs "$stage/imports"
 cp tests/qml/NormalizeSmoke.qml "$stage/repo/shell.qml"
 cp tests/qml/ScheduleSmoke.qml "$stage/repo/schedule-shell.qml"
+cp tests/qml/TabsSmoke.qml "$stage/repo/tabs-shell.qml"
 sed -i -e 's#import "../../#import "./#g' "$stage/repo/shell.qml"
 
 run_smoke() {
@@ -74,3 +75,12 @@ if ! grep -Fq "ScheduleSmoke: OK" "$schedule_log"; then
   exit 1
 fi
 echo "quickshell: ScheduleSmoke OK"
+
+tabs_log="$stage/tabs-smoke.log"
+run_smoke "$stage/repo/tabs-shell.qml" "$tabs_log" QML_IMPORT_PATH="$stage/imports"
+if ! grep -Fq "TabsSmoke: OK" "$tabs_log"; then
+  sed -n '1,200p' "$tabs_log" >&2
+  echo "quickshell tabs smoke did not pass" >&2
+  exit 1
+fi
+echo "quickshell: TabsSmoke OK"
