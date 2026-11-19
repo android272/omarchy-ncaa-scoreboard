@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { downLabel, fieldSpot, inkColor, normalize, scoreText, sectionFill, sectionInk, teamIdsFromSettings } = loadLibrary();
+const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, normalize, scoreText, sectionFill, sectionInk, teamIdsFromSettings } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -85,6 +85,23 @@ test("bar text is the away score, a hyphen, and the home score", () => {
   assert.equal(scoreText(normalize(load("live.json"), "194")), "13 - 21");
   assert.equal(scoreText(normalize(load("no-team.json"), "194")), "");
   assert.equal(scoreText(null), "");
+});
+
+test("the bar shows a score only for a game happening today", () => {
+  const live = normalize(load("live.json"), "194");
+  const pregame = normalize(load("pregame.json"), "245");
+  const gameDay = new Date(2026, 10, 14, 18, 0, 0);
+  const wednesday = new Date(2026, 10, 18, 18, 0, 0);
+
+  assert.equal(gameIsToday(live, gameDay), true);
+  assert.equal(gameIsToday(live, wednesday), false);
+  assert.equal(hasGameToday(pregame, gameDay), true);
+  assert.equal(hasGameToday(pregame, wednesday), false);
+
+  assert.equal(barScoreText(live, gameDay), "13 - 21");
+  assert.equal(barScoreText(live, wednesday), "");
+  assert.equal(barScoreText(pregame, gameDay), "");
+  assert.equal(barScoreText(null, gameDay), "");
 });
 
 test("live Ohio State fixture keeps the score and drops a negative down", () => {

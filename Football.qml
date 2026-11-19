@@ -1,48 +1,59 @@
 import QtQuick
 
+// Flat, single-color football for the bar. Laces are cut out of the fill so
+// the bar shows through; callers pass the themed bar foreground as `color`.
 Item {
   id: root
 
-  property color fill: "#c68642"
-  property color lace: "#f7f3ea"
-  property color outline: "#3a2412"
+  property color color: "#cacccc"
   property real size: 14
 
   width: size
   height: size
 
-  Rectangle {
-    id: ball
-    anchors.centerIn: parent
-    width: root.size
-    height: root.size * 0.56
-    radius: height / 2
-    color: root.fill
-    border.color: root.outline
-    border.width: 1
-  }
+  Canvas {
+    id: canvas
+    anchors.fill: parent
+    renderTarget: Canvas.Image
+    renderStrategy: Canvas.Immediate
 
-  Rectangle {
-    id: seam
-    anchors.centerIn: ball
-    width: Math.max(1, root.size * 0.06)
-    height: ball.height * 0.7
-    color: root.lace
-  }
+    onPaint: {
+      var ctx = getContext("2d")
+      ctx.reset()
+      ctx.fillStyle = root.color
 
-  Column {
-    anchors.centerIn: seam
-    spacing: Math.max(1, ball.height * 0.14)
+      var w = root.size
+      var h = root.size * 0.6
+      var cy = root.size / 2
+      var top = cy - h / 2
+      var bottom = cy + h / 2
 
-    Repeater {
-      model: 3
+      ctx.beginPath()
+      ctx.moveTo(0, cy)
+      ctx.bezierCurveTo(w * 0.10, top - h * 0.06, w * 0.38, top, w / 2, top)
+      ctx.bezierCurveTo(w * 0.62, top, w * 0.90, top - h * 0.06, w, cy)
+      ctx.bezierCurveTo(w * 0.90, bottom + h * 0.06, w * 0.62, bottom, w / 2, bottom)
+      ctx.bezierCurveTo(w * 0.38, bottom, w * 0.10, bottom + h * 0.06, 0, cy)
+      ctx.closePath()
+      ctx.fill()
 
-      Rectangle {
-        width: ball.width * 0.28
-        height: Math.max(1, root.size * 0.06)
-        anchors.horizontalCenter: parent.horizontalCenter
-        color: root.lace
+      // clearRect punches the seam and laces out of the fill, leaving the
+      // bar visible through them in a single, solid theme color.
+      var seamW = Math.max(1, w * 0.07)
+      ctx.clearRect((w - seamW) / 2, cy - h * 0.34, seamW, h * 0.68)
+
+      var laceW = Math.max(1, w * 0.28)
+      var laceH = Math.max(1, h * 0.09)
+      for (var i = -1; i <= 1; i++) {
+        var laceY = cy + i * h * 0.2
+        ctx.clearRect((w - laceW) / 2, laceY - laceH / 2, laceW, laceH)
       }
+    }
+
+    Connections {
+      target: root
+      function onColorChanged() { canvas.requestPaint() }
+      function onSizeChanged() { canvas.requestPaint() }
     }
   }
 }

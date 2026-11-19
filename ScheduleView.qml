@@ -1,0 +1,161 @@
+import QtQuick
+import qs.Commons
+import qs.Ui as Ui
+
+// Scrollable season schedule, dropped into the panel's Flickable page.
+Column {
+  id: root
+
+  property color ink: "#cacccc"
+  property var teams: []
+  property var games: []
+  property string selectedTeamId: ""
+  property bool loading: false
+  property bool failed: false
+
+  signal reload()
+  signal teamSelected(string teamId)
+
+  width: parent ? parent.width : 0
+  spacing: Style.space(10)
+
+  function picked(final) {
+    var out = []
+    var list = root.games || []
+    for (var i = 0; i < list.length; i++) {
+      if (final ? list[i].phase === "final" : list[i].phase !== "final") out.push(list[i])
+    }
+    return out
+  }
+
+  readonly property var results: picked(true)
+  readonly property var upcoming: picked(false)
+
+  Text {
+    width: parent.width
+    text: "Schedule"
+    color: root.ink
+    font.family: Style.font.family
+    font.pixelSize: Style.font.title
+    font.bold: true
+  }
+
+  Flow {
+    width: parent.width
+    spacing: Style.space(6)
+    visible: root.teams.length > 1
+
+    Repeater {
+      model: root.teams.length
+
+      delegate: Rectangle {
+        required property int index
+        readonly property var team: root.teams[index]
+        readonly property bool selected: team && team.id === root.selectedTeamId
+
+        width: Math.max(Style.space(44), label.implicitWidth + Style.space(12))
+        height: Style.space(28)
+        radius: Style.cornerRadius
+        color: selected ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12) : "transparent"
+        border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, selected ? 0.5 : 0.25)
+        border.width: 1
+
+        Text {
+          id: label
+          anchors.centerIn: parent
+          text: team ? (team.abbr || team.name) : ""
+          color: root.ink
+          font.family: Style.font.family
+          font.pixelSize: Style.font.bodySmall
+          font.bold: selected
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          onClicked: if (team) root.teamSelected(team.id)
+        }
+      }
+    }
+  }
+
+  Text {
+    width: parent.width
+    visible: root.loading && !root.games.length
+    text: "Loading this season's schedule…"
+    color: root.ink
+    opacity: 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+  }
+
+  Text {
+    width: parent.width
+    visible: root.failed && !root.games.length && !root.loading
+    text: "Couldn't load the schedule."
+    color: root.ink
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+    wrapMode: Text.WordWrap
+  }
+
+  Ui.Button {
+    visible: root.failed && !root.loading
+    text: "Try again"
+    foreground: root.ink
+    onClicked: root.reload()
+  }
+
+  Text {
+    width: parent.width
+    visible: !root.loading && !root.games.length
+    text: "No games yet for this season."
+    color: root.ink
+    opacity: 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+  }
+
+  Text {
+    width: parent.width
+    visible: root.results.length > 0
+    text: "Results"
+    color: root.ink
+    opacity: 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.bodySmall
+    font.bold: true
+  }
+
+  Repeater {
+    model: root.results.length
+
+    delegate: ScheduleRow {
+      required property int index
+      game: root.results[index]
+      ink: root.ink
+      next: false
+    }
+  }
+
+  Text {
+    width: parent.width
+    visible: root.upcoming.length > 0
+    text: "Upcoming"
+    color: root.ink
+    opacity: 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.bodySmall
+    font.bold: true
+  }
+
+  Repeater {
+    model: root.upcoming.length
+
+    delegate: ScheduleRow {
+      required property int index
+      game: root.upcoming[index]
+      ink: root.ink
+      next: index === 0
+    }
+  }
+}

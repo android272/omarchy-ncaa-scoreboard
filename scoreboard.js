@@ -125,6 +125,31 @@ function scoreText(state) {
   return state.away.score + " - " + state.home.score;
 }
 
+// A game counts as today only when its kickoff falls on the current local day.
+// The scoreboard feed also returns upcoming or just-finished games, which must
+// not put a score on the bar on an off day.
+function gameIsToday(state, now) {
+  if (!state || !state.kickoff) return false;
+  const kickoff = new Date(state.kickoff);
+  const today = now == null ? new Date() : new Date(now);
+  if (isNaN(kickoff.getTime()) || isNaN(today.getTime())) return false;
+  return kickoff.getFullYear() === today.getFullYear() &&
+    kickoff.getMonth() === today.getMonth() &&
+    kickoff.getDate() === today.getDate();
+}
+
+function hasGameToday(state, now) {
+  return !!(state && state.phase !== "none" && state.home && state.away && gameIsToday(state, now));
+}
+
+// The bar only shows a score once today's game has started. Pregame keeps the
+// football alone instead of showing a meaningless 0 - 0.
+function barScoreText(state, now) {
+  if (!state || (state.phase !== "live" && state.phase !== "final")) return "";
+  if (!gameIsToday(state, now)) return "";
+  return scoreText(state);
+}
+
 function fieldSpot(yardLine, homeAbbr, awayAbbr) {
   if (yardLine == null || yardLine === "") return null;
   const yl = Number(yardLine);

@@ -3,6 +3,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui as Ui
 import "scoreboard.js" as Scoreboard
+import "schedule.js" as Schedule
 import "teams.js" as Teams
 
 Ui.Panel {
@@ -19,7 +20,7 @@ Ui.Panel {
   readonly property var game: hostWidget ? hostWidget.game : null
   readonly property bool busy: hostWidget ? hostWidget.busy === true : false
   readonly property color ink: bar ? bar.barForeground : Color.foreground
-  readonly property bool hasGame: game && game.phase !== "none" && game.home && game.away
+  readonly property bool hasGame: Scoreboard.hasGameToday(game)
 
   property string viewName: "pick"
   property var catalog: []
@@ -27,6 +28,13 @@ Ui.Panel {
   property bool catalogLoading: false
   property bool catalogFailed: false
   property string query: ""
+
+  property string scheduleTeamId: ""
+  property string scheduleRequestedId: ""
+  property int scheduleToken: 0
+  property var scheduleGames: []
+  property bool scheduleLoading: false
+  property bool scheduleFailed: false
 
   readonly property var followedTeams: {
     var byId = {}
@@ -72,6 +80,46 @@ Ui.Panel {
   function showSettings() {
     root.viewName = "settings"
     searchField.focus = false
+  }
+
+  function showSchedule() {
+    root.viewName = "schedule"
+    searchField.focus = false
+    root.ensureSchedule()
+  }
+
+  function scheduleId() {
+    var ids = root.teamIds || []
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i]) === root.scheduleTeamId) return root.scheduleTeamId
+    }
+    return ids.length ? String(ids[0]) : ""
+  }
+
+  function selectScheduleTeam(id) {
+    root.scheduleTeamId = String(id)
+    root.ensureSchedule()
+  }
+
+  function ensureSchedule() {
+    var id = root.scheduleId()
+    root.scheduleTeamId = id
+    if (scheduleProc.running) {
+      if (root.scheduleRequestedId === id) return
+      root.scheduleToken++
+      scheduleProc.running = false
+    }
+    if (!id) {
+      root.scheduleGames = []
+      root.scheduleLoading = false
+      root.scheduleFailed = false
+      return
+    }
+    root.scheduleRequestedId = id
+    root.scheduleLoading = true
+    root.scheduleFailed = false
+    scheduleProc.token = root.scheduleToken
+    scheduleProc.running = true
   }
 
   function clearTeams() {
@@ -191,6 +239,35 @@ Ui.Panel {
       if (code === 0) return
       root.catalogLoading = false
       root.catalogFailed = root.catalog.length === 0
+    }
+  }
+
+  Process {
+    id: scheduleProc
+    property int token: 0
+    command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Schedule.scheduleUrl(root.scheduleRequestedId)]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        if (scheduleProc.token !== root.scheduleToken) return
+        root.scheduleLoading = false
+        var raw = String(text || "").trim()
+        if (!raw) {
+          root.scheduleFailed = root.scheduleGames.length === 0
+          return
+        }
+        try {
+          root.scheduleGames = Schedule.normalizeSchedule(JSON.parse(raw), root.scheduleRequestedId)
+          root.scheduleFailed = false
+        } catch (err) {
+          root.scheduleFailed = root.scheduleGames.length === 0
+        }
+      }
+    }
+    onExited: function(code) {
+      if (code === 0 || scheduleProc.token !== root.scheduleToken) return
+      root.scheduleLoading = false
+      root.scheduleFailed = root.scheduleGames.length === 0
     }
   }
 
@@ -670,6 +747,12 @@ Ui.Panel {
               }
 
               Ui.Button {
+                text: "Schedule"
+                foreground: root.ink
+                onClicked: root.showSchedule()
+              }
+
+              Ui.Button {
                 text: "Settings"
                 foreground: root.ink
                 onClicked: root.showSettings()
@@ -714,6 +797,19 @@ Ui.Panel {
             }
           }
 
+          ScheduleView {
+            width: parent.width
+            visible: root.viewName === "schedule"
+            ink: root.ink
+            teams: root.followedTeams
+            selectedTeamId: root.scheduleTeamId
+            games: root.scheduleGames
+            loading: root.scheduleLoading
+            failed: root.scheduleFailed
+            onReload: root.ensureSchedule()
+            onTeamSelected: function(id) { root.selectScheduleTeam(id) }
+          }
+
           Column {
             width: parent.width
             spacing: Style.space(12)
@@ -734,6 +830,13 @@ Ui.Panel {
                 text: "Teams"
                 foreground: root.ink
                 onClicked: root.showTeams()
+              }
+
+              Ui.Button {
+                text: "Schedule"
+                foreground: root.ink
+                visible: root.teamIds.length > 0
+                onClicked: root.showSchedule()
               }
             }
 

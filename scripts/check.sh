@@ -22,7 +22,7 @@ if [[ -n "$qml_lint" ]]; then
     --block-scope-var-declaration disable \
     -i "$omarchy_root/shell/Commons/qmldir" \
     -i "$omarchy_root/shell/Ui/qmldir" \
-    Football.qml BarWidget.qml Panel.qml
+    Football.qml ScheduleRow.qml ScheduleView.qml BarWidget.qml Panel.qml
 else
   echo "qmllint was not found; skipped"
 fi
@@ -31,26 +31,46 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/ncaa-scoreboard-qml.XXXXXX")
 cleanup() { rm -rf "$stage"; }
 trap cleanup EXIT
 cp -a . "$stage/repo"
+cp -a tests/qml/stubs "$stage/imports"
 cp tests/qml/NormalizeSmoke.qml "$stage/repo/shell.qml"
+cp tests/qml/ScheduleSmoke.qml "$stage/repo/schedule-shell.qml"
 sed -i -e 's#import "../../#import "./#g' "$stage/repo/shell.qml"
+
+run_smoke() {
+  local config="$1"
+  local log="$2"
+  shift 2
+  if ! timeout 30s env -u DISPLAY -u WAYLAND_DISPLAY \
+    QT_QPA_PLATFORM=minimal \
+    QT_QUICK_BACKEND=software \
+    QT_QPA_PLATFORMTHEME= \
+    "$@" \
+    qs --no-color -p "$config" >"$log" 2>&1; then
+    sed -n '1,200p' "$log" >&2
+    echo "quickshell smoke failed: $config" >&2
+    exit 1
+  fi
+  if grep -E -q "Cannot assign|Failed to load|is not a type" "$log"; then
+    sed -n '1,200p' "$log" >&2
+    echo "quickshell smoke reported an error: $config" >&2
+    exit 1
+  fi
+}
+
 log="$stage/smoke.log"
-if ! timeout 30s env -u DISPLAY -u WAYLAND_DISPLAY \
-  QT_QPA_PLATFORM=minimal \
-  QT_QUICK_BACKEND=software \
-  QT_QPA_PLATFORMTHEME= \
-  qs --no-color -p "$stage/repo/shell.qml" >"$log" 2>&1; then
-  sed -n '1,200p' "$log" >&2
-  echo "quickshell smoke failed" >&2
-  exit 1
-fi
+run_smoke "$stage/repo/shell.qml" "$log"
 if ! grep -Fq "NormalizeSmoke: OK" "$log"; then
   sed -n '1,200p' "$log" >&2
   echo "quickshell smoke did not pass" >&2
   exit 1
 fi
-if grep -E -q "Cannot assign|Failed to load|is not a type" "$log"; then
-  sed -n '1,200p' "$log" >&2
-  echo "quickshell smoke reported an error" >&2
+echo "quickshell: NormalizeSmoke OK"
+
+schedule_log="$stage/schedule-smoke.log"
+run_smoke "$stage/repo/schedule-shell.qml" "$schedule_log" QML_IMPORT_PATH="$stage/imports"
+if ! grep -Fq "ScheduleSmoke: OK" "$schedule_log"; then
+  sed -n '1,200p' "$schedule_log" >&2
+  echo "quickshell schedule smoke did not pass" >&2
   exit 1
 fi
-echo "quickshell: NormalizeSmoke OK"
+echo "quickshell: ScheduleSmoke OK"

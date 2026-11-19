@@ -57,9 +57,11 @@ Item {
       }]
     }, "194")
     var text = Scoreboard.scoreText(live)
+    var barText = Scoreboard.barScoreText(live, new Date(2026, 10, 14, 18, 0, 0))
+    var offDayText = Scoreboard.barScoreText(live, new Date(2026, 10, 18, 18, 0, 0))
     console.log("NormalizeSmoke: " + empty.phase + " " + live.phase + " " + text)
     var urlOk = String(Scoreboard.SCOREBOARD_URL).indexOf("https://site.api.espn.com/") === 0
-    if (empty.phase === "none" && live.phase === "live" && text === "13 - 21" && live.possessionTeamId === "77" && urlOk)
+    if (empty.phase === "none" && live.phase === "live" && text === "13 - 21" && barText === "13 - 21" && offDayText === "" && live.possessionTeamId === "77" && urlOk)
       console.log("NormalizeSmoke: OK")
     else
       console.log("NormalizeSmoke: failed")

@@ -1,6 +1,6 @@
 # NCAA Scoreboard
 
-Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard. A field-position graphic comes in a later phase.
+Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard or a scrollable season schedule. A field-position graphic comes in a later phase.
 
 This file is the working plan. Each session does one phase. The next phase starts only after the current one meets its checks.
 
@@ -10,14 +10,16 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 1, data normalizer: done
 - Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
 - Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
+- Phase 6, team schedule tab: done. A scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
 
 ## Product
 
 ### Bar
 
 - Standard bar height. Default section is `right`.
-- The pill stays visible: a football, and the score as away-home when a followed team has a game, for example `13 - 21`. The tooltip names the teams.
+- The pill stays visible: a flat, theme-colored football, and the score as away-home once today's game starts, for example `13 - 21`. The tooltip names the teams.
 - No team followed yet: the football only. Click it to choose teams.
+- No game today: the football only. An upcoming or just-finished game in the feed does not put a score on the bar on an off day.
 - Left click opens the panel. Middle click refreshes.
 
 ### Panel
@@ -27,6 +29,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
 - After a choice, today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
+- The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted. Each row shows kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - Settings can clear the followed teams and return to the team question.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
@@ -38,7 +41,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 | Plugin id | `android272.ncaa-scoreboard` |
 | Kind | `bar-widget` only |
 | Followed teams | None until chosen in the panel. Stored as `teamIds` on the bar entry. |
-| Data | ESPN site scoreboard. No API key |
+| Data | ESPN site scoreboard and team schedule. No API key |
 | Fetch | `curl` through `Quickshell.Io.Process`, same approach as the weather plugin |
 | Logic | Plain JS normalizer, tested in Node against saved fixtures |
 | Settings | `teamIds` inline on the bar entry. No default team in the manifest. |
@@ -61,6 +64,14 @@ GET https://site.api.espn.com/apis/site/v2/sports/football/college-football/scor
 ```
 
 Pass `dates=YYYYMMDD` only when the normalizer needs a day other than the API's current slate.
+
+The schedule tab uses one extra request, with no `season` parameter because the endpoint already returns the active season:
+
+```
+GET https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/<teamId>/schedule
+```
+
+Each event has `date`, `week.number`, `competitions[0].status.type.state` (`pre`/`in`/`post`), `shortDetail`, `venue.fullName`, and two competitors. A competitor carries `homeAway`, `winner`, `score.displayValue`, and `curatedRank.current` (`99` means unranked, normalized to `null`). Ranks are the feed's current curated rank, not the ranking on the day of an old game. `fixtures/schedule-194.json` keeps four events: two finals, the next pregame, and a later pregame.
 
 Fields the normalizer reads:
 
@@ -138,12 +149,16 @@ The scoreboard names DraftKings as a provider. The plugin does not read odds or 
 
 ```
 manifest.json     Phase 2
-BarWidget.qml     Phase 2
-Panel.qml         Phase 3
+BarWidget.qml     Phase 2, inline panel + schedule tab
+Panel.qml         Phase 3, standalone panel + schedule tab
 Field.qml         Phase 4
+Football.qml      theme-colored off-day icon
+ScheduleView.qml  Phase 6 scroll view
+ScheduleRow.qml   Phase 6 game row
 scoreboard.js     Phase 1 normalizer
-tests/            Phase 1
-fixtures/         trimmed scoreboard samples
+schedule.js       Phase 6 schedule normalizer
+tests/            Node tests + headless QML smokes
+fixtures/         trimmed scoreboard and schedule samples
 scripts/check.sh  the check for every phase
 README.md
 PLAN.md
@@ -216,10 +231,20 @@ Done when the marker sits on a yard line we have already verified, and it moves 
 
 Done when that list has been tried against fixtures or a live game.
 
+### Phase 6 — Team schedule tab
+
+- A `Schedule` button in the bar and standalone panels opens the tab.
+- One `Process` fetches `schedule.js:scheduleUrl(teamId)` and normalizes the payload into a dated list of games.
+- `ScheduleView.qml` uses the panel's `Flickable` as the scroll view. Results come first with `W`/`L` scores; upcoming games follow with the first marked `Next`. Each row shows the local kickoff date/time, `vs`/`at` opponent, venue, and rank.
+- With several followed teams, a selector reloads the chosen team's schedule. Changing teams mid-fetch discards the stale response. Fetch errors keep the last list and offer `Try again`.
+- Both panel variants wire the same view, props, and signals.
+
+Done when `scripts/check.sh` passes, including the headless `ScheduleSmoke` that instantiates the real `ScheduleView` and `ScheduleRow`. A visual pass in the live shell is still owed.
+
 ## Out of scope
 
 - Any sport other than college football.
-- Following more than one team at once.
+- Fetching every followed team's schedule at once. The tab loads one team at a time.
 - Play-by-play text, win probability, and betting.
 - A fullscreen overlay or a second plugin kind.
 - Logo files on disk. The panel loads the ESPN logo URL.

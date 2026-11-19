@@ -1,0 +1,347 @@
+{
+  "team": {
+    "id": "194",
+    "displayName": "Ohio State Buckeyes"
+  },
+  "season": {
+    "year": 2026
+  },
+  "events": [
+    {
+      "id": "401858432",
+      "date": "2026-09-05T16:30Z",
+      "name": "Ball State Cardinals at Ohio State Buckeyes",
+      "shortName": "BALL @ OSU",
+      "week": {
+        "number": 1,
+        "text": "Week 1"
+      },
+      "competitions": [
+        {
+          "id": "401858432",
+          "date": "2026-09-05T16:30Z",
+          "status": {
+            "clock": 0.0,
+            "displayClock": "0:00",
+            "period": 4,
+            "type": {
+              "id": "3",
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final",
+              "detail": "Final",
+              "shortDetail": "Final"
+            }
+          },
+          "venue": {
+            "fullName": "Ohio Stadium"
+          },
+          "competitors": [
+            {
+              "id": "194",
+              "homeAway": "home",
+              "winner": true,
+              "curatedRank": {
+                "current": 1
+              },
+              "score": {
+                "value": 56.0,
+                "displayValue": "56"
+              },
+              "team": {
+                "id": "194",
+                "abbreviation": "OSU",
+                "displayName": "Ohio State Buckeyes",
+                "shortDisplayName": "Ohio State",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "2050",
+              "homeAway": "away",
+              "winner": false,
+              "curatedRank": {
+                "current": 99
+              },
+              "score": {
+                "value": 3.0,
+                "displayValue": "3"
+              },
+              "team": {
+                "id": "2050",
+                "abbreviation": "BALL",
+                "displayName": "Ball State Cardinals",
+                "shortDisplayName": "Ball State",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/2050.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401856682",
+      "date": "2026-09-12T23:30Z",
+      "name": "Ohio State Buckeyes at Texas Longhorns",
+      "shortName": "OSU @ TEX",
+      "week": {
+        "number": 2,
+        "text": "Week 2"
+      },
+      "competitions": [
+        {
+          "id": "401856682",
+          "date": "2026-09-12T23:30Z",
+          "status": {
+            "clock": 0.0,
+            "displayClock": "0:00",
+            "period": 4,
+            "type": {
+              "id": "3",
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final",
+              "detail": "Final",
+              "shortDetail": "Final"
+            }
+          },
+          "venue": {
+            "fullName": "DKR-Texas Memorial Stadium"
+          },
+          "competitors": [
+            {
+              "id": "251",
+              "homeAway": "home",
+              "winner": true,
+              "curatedRank": {
+                "current": 4
+              },
+              "score": {
+                "value": 24.0,
+                "displayValue": "24"
+              },
+              "team": {
+                "id": "251",
+                "abbreviation": "TEX",
+                "displayName": "Texas Longhorns",
+                "shortDisplayName": "Texas",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/251.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "194",
+              "homeAway": "away",
+              "winner": false,
+              "curatedRank": {
+                "current": 1
+              },
+              "score": {
+                "value": 23.0,
+                "displayValue": "23"
+              },
+              "team": {
+                "id": "194",
+                "abbreviation": "OSU",
+                "displayName": "Ohio State Buckeyes",
+                "shortDisplayName": "Ohio State",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401858531",
+      "date": "2026-11-21T17:00Z",
+      "name": "Ohio State Buckeyes at Nebraska Cornhuskers",
+      "shortName": "OSU @ NEB",
+      "week": {
+        "number": 12,
+        "text": "Week 12"
+      },
+      "competitions": [
+        {
+          "id": "401858531",
+          "date": "2026-11-21T17:00Z",
+          "status": {
+            "clock": 0.0,
+            "displayClock": "0:00",
+            "period": 0,
+            "type": {
+              "id": "1",
+              "name": "STATUS_SCHEDULED",
+              "state": "pre",
+              "completed": false,
+              "description": "Scheduled",
+              "detail": "Sat, November 21st at 12:00 PM EST",
+              "shortDetail": "11/21 - 12:00 PM EST"
+            }
+          },
+          "venue": {
+            "fullName": "Memorial Stadium (Lincoln, NE)"
+          },
+          "competitors": [
+            {
+              "id": "158",
+              "homeAway": "home",
+              "winner": null,
+              "curatedRank": {
+                "current": 99
+              },
+              "score": null,
+              "team": {
+                "id": "158",
+                "abbreviation": "NEB",
+                "displayName": "Nebraska Cornhuskers",
+                "shortDisplayName": "Nebraska",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/158.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "194",
+              "homeAway": "away",
+              "winner": null,
+              "curatedRank": {
+                "current": 14
+              },
+              "score": null,
+              "team": {
+                "id": "194",
+                "abbreviation": "OSU",
+                "displayName": "Ohio State Buckeyes",
+                "shortDisplayName": "Ohio State",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401858540",
+      "date": "2026-11-28T17:00Z",
+      "name": "Michigan Wolverines at Ohio State Buckeyes",
+      "shortName": "MICH @ OSU",
+      "week": {
+        "number": 13,
+        "text": "Week 13"
+      },
+      "competitions": [
+        {
+          "id": "401858540",
+          "date": "2026-11-28T17:00Z",
+          "status": {
+            "clock": 0.0,
+            "displayClock": "0:00",
+            "period": 0,
+            "type": {
+              "id": "1",
+              "name": "STATUS_SCHEDULED",
+              "state": "pre",
+              "completed": false,
+              "description": "Scheduled",
+              "detail": "Sat, November 28th at 12:00 PM EST",
+              "shortDetail": "11/28 - 12:00 PM EST"
+            }
+          },
+          "venue": {
+            "fullName": "Ohio Stadium"
+          },
+          "competitors": [
+            {
+              "id": "194",
+              "homeAway": "home",
+              "winner": null,
+              "curatedRank": {
+                "current": 14
+              },
+              "score": null,
+              "team": {
+                "id": "194",
+                "abbreviation": "OSU",
+                "displayName": "Ohio State Buckeyes",
+                "shortDisplayName": "Ohio State",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "130",
+              "homeAway": "away",
+              "winner": null,
+              "curatedRank": {
+                "current": 99
+              },
+              "score": null,
+              "team": {
+                "id": "130",
+                "abbreviation": "MICH",
+                "displayName": "Michigan Wolverines",
+                "shortDisplayName": "Michigan",
+                "logos": [
+                  {
+                    "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/130.png",
+                    "rel": [
+                      "default"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

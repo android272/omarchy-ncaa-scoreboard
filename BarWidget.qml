@@ -3,6 +3,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui as Ui
 import "scoreboard.js" as Scoreboard
+import "schedule.js" as Schedule
 
 Ui.BarWidget {
   id: root
@@ -11,6 +12,7 @@ Ui.BarWidget {
 
   property var game: null
   property bool busy: false
+  property var now: new Date()
 
   readonly property var teamIds: idsFromSettings(settings)
 
@@ -53,7 +55,7 @@ Ui.BarWidget {
     }
     return best || Scoreboard.normalize(payload, ids[0])
   }
-  readonly property string barText: vertical || !teamIds || !teamIds.length ? "" : Scoreboard.scoreText(game)
+  readonly property string barText: vertical || !teamIds || !teamIds.length ? "" : Scoreboard.barScoreText(game, now)
   readonly property int pollMs: {
     if (!game || game.phase === "live") return 15000
     if (game.phase === "pregame" && game.kickoff) {
@@ -64,7 +66,9 @@ Ui.BarWidget {
   }
   readonly property string hoverText: {
     if (!teamIds.length) return "Choose teams to follow"
-    if (!game || !game.home || !game.away || game.phase === "none") return "No game today"
+    if (!Scoreboard.hasGameToday(game, now)) return "No game today"
+    var score = Scoreboard.barScoreText(game, now)
+    if (!score) return game.detail || "Game today"
     var line = game.away.abbr + " " + game.away.score + "  " + game.home.abbr + " " + game.home.score
     return game.detail ? line + " · " + game.detail : line
   }
@@ -114,6 +118,14 @@ Ui.BarWidget {
     else root.game = null
   }
 
+  // Keeps the "is this game today?" check current across midnight.
+  Timer {
+    interval: 60000
+    running: true
+    repeat: true
+    onTriggered: root.now = new Date()
+  }
+
   Timer {
     interval: root.pollMs
     running: root.teamIds.length > 0
@@ -152,7 +164,7 @@ Ui.BarWidget {
     readonly property var game: hostWidget ? hostWidget.game : null
     readonly property bool busy: hostWidget ? hostWidget.busy === true : false
     readonly property color ink: bar ? bar.barForeground : Color.foreground
-    readonly property bool hasGame: game && game.phase !== "none" && game.home && game.away
+    readonly property bool hasGame: Scoreboard.hasGameToday(game, hostWidget ? hostWidget.now : new Date())
 
     property string viewName: "pick"
     property var catalog: []
@@ -160,6 +172,13 @@ Ui.BarWidget {
     property bool catalogLoading: false
     property bool catalogFailed: false
     property string query: ""
+
+    property string scheduleTeamId: ""
+    property string scheduleRequestedId: ""
+    property int scheduleToken: 0
+    property var scheduleGames: []
+    property bool scheduleLoading: false
+    property bool scheduleFailed: false
 
     readonly property var followedTeams: {
       var byId = {}
@@ -205,6 +224,46 @@ Ui.BarWidget {
     function showSettings() {
       panel.viewName = "settings"
       searchField.focus = false
+    }
+
+    function showSchedule() {
+      panel.viewName = "schedule"
+      searchField.focus = false
+      panel.ensureSchedule()
+    }
+
+    function scheduleId() {
+      var ids = panel.teamIds || []
+      for (var i = 0; i < ids.length; i++) {
+        if (String(ids[i]) === panel.scheduleTeamId) return panel.scheduleTeamId
+      }
+      return ids.length ? String(ids[0]) : ""
+    }
+
+    function selectScheduleTeam(id) {
+      panel.scheduleTeamId = String(id)
+      panel.ensureSchedule()
+    }
+
+    function ensureSchedule() {
+      var id = panel.scheduleId()
+      panel.scheduleTeamId = id
+      if (scheduleProc.running) {
+        if (panel.scheduleRequestedId === id) return
+        panel.scheduleToken++
+        scheduleProc.running = false
+      }
+      if (!id) {
+        panel.scheduleGames = []
+        panel.scheduleLoading = false
+        panel.scheduleFailed = false
+        return
+      }
+      panel.scheduleRequestedId = id
+      panel.scheduleLoading = true
+      panel.scheduleFailed = false
+      scheduleProc.token = panel.scheduleToken
+      scheduleProc.running = true
     }
 
     function clearTeams() {
@@ -424,6 +483,35 @@ Ui.BarWidget {
         if (code === 0) return
         panel.catalogLoading = false
         panel.catalogFailed = panel.catalog.length === 0
+      }
+    }
+
+    Process {
+      id: scheduleProc
+      property int token: 0
+      command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Schedule.scheduleUrl(panel.scheduleRequestedId)]
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          if (scheduleProc.token !== panel.scheduleToken) return
+          panel.scheduleLoading = false
+          var raw = String(text || "").trim()
+          if (!raw) {
+            panel.scheduleFailed = panel.scheduleGames.length === 0
+            return
+          }
+          try {
+            panel.scheduleGames = Schedule.normalizeSchedule(JSON.parse(raw), panel.scheduleRequestedId)
+            panel.scheduleFailed = false
+          } catch (err) {
+            panel.scheduleFailed = panel.scheduleGames.length === 0
+          }
+        }
+      }
+      onExited: function(code) {
+        if (code === 0 || scheduleProc.token !== panel.scheduleToken) return
+        panel.scheduleLoading = false
+        panel.scheduleFailed = panel.scheduleGames.length === 0
       }
     }
 
@@ -903,6 +991,12 @@ Ui.BarWidget {
                 }
 
                 Ui.Button {
+                  text: "Schedule"
+                  foreground: panel.ink
+                  onClicked: panel.showSchedule()
+                }
+
+                Ui.Button {
                   text: "Settings"
                   foreground: panel.ink
                   onClicked: panel.showSettings()
@@ -947,6 +1041,19 @@ Ui.BarWidget {
               }
             }
 
+            ScheduleView {
+              width: parent.width
+              visible: panel.viewName === "schedule"
+              ink: panel.ink
+              teams: panel.followedTeams
+              selectedTeamId: panel.scheduleTeamId
+              games: panel.scheduleGames
+              loading: panel.scheduleLoading
+              failed: panel.scheduleFailed
+              onReload: panel.ensureSchedule()
+              onTeamSelected: function(id) { panel.selectScheduleTeam(id) }
+            }
+
             Column {
               width: parent.width
               spacing: Style.space(12)
@@ -967,6 +1074,13 @@ Ui.BarWidget {
                   text: "Teams"
                   foreground: panel.ink
                   onClicked: panel.showTeams()
+                }
+
+                Ui.Button {
+                  text: "Schedule"
+                  foreground: panel.ink
+                  visible: panel.teamIds.length > 0
+                  onClicked: panel.showSchedule()
                 }
               }
 
@@ -1052,6 +1166,7 @@ Ui.BarWidget {
       Football {
         anchors.verticalCenter: parent.verticalCenter
         size: Style.space(14)
+        color: button.foreground
       }
 
       Text {

@@ -1,6 +1,8 @@
 # NCAA Scoreboard
 
-The bar shows a football and, once you follow a team that has a game today, the score as away-home, for example `13 - 21`. Click the football to choose teams. Later phases are in [PLAN.md](PLAN.md).
+The bar shows a flat, theme-colored football. Once today's game starts, it adds the score as away-home, for example `13 - 21`. On an off day, such as Wednesday, it stays just the football even when the feed offers an upcoming or finished game. Click the football to choose teams.
+
+The panel's **Schedule** tab is a scroll view of this season's games. It groups results (with `W`/`L` scores) above upcoming games, highlights the next one, and shows kickoff dates/times, opponents, venues, and ESPN's `curatedRank` as `#1`–`#25`; unranked teams get no number. If more than one team is followed, a row of team buttons picks whose schedule to show. Later phases are in [PLAN.md](PLAN.md).
 
 ```bash
 scripts/check.sh
