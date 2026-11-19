@@ -7,6 +7,7 @@ Column {
   id: root
 
   property color ink: "#cacccc"
+  property Flickable scrollView: null
   property var teams: []
   property var games: []
   property string selectedTeamId: ""
@@ -46,6 +47,20 @@ Column {
 
   readonly property var results: picked(true)
   readonly property var upcoming: picked(false)
+
+  readonly property Item nextGameRow: upcomingRepeater.count ? upcomingRepeater.itemAt(0) : null
+
+  onVisibleChanged: if (visible) Qt.callLater(root.scrollToNext)
+  onGamesChanged: if (visible) Qt.callLater(root.scrollToNext)
+  onNextGameRowChanged: if (visible && nextGameRow) Qt.callLater(root.scrollToNext)
+
+  // Open on the next game rather than on last season's results.
+  function scrollToNext() {
+    if (!scrollView || !nextGameRow) return
+    var y = nextGameRow.mapToItem(scrollView.contentItem, 0, 0).y
+    var maxY = Math.max(0, scrollView.contentHeight - scrollView.height)
+    scrollView.contentY = Math.min(maxY, Math.max(0, y - Style.space(12)))
+  }
 
   Text {
     width: parent.width
@@ -180,6 +195,7 @@ Column {
   }
 
   Repeater {
+    id: upcomingRepeater
     model: root.upcoming.length
 
     delegate: ScheduleRow {

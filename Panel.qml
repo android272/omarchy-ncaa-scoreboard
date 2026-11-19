@@ -800,6 +800,7 @@ Ui.Panel {
           ScheduleView {
             width: parent.width
             visible: root.viewName === "schedule"
+            scrollView: scroller
             ink: root.ink
             teams: root.followedTeams
             selectedTeamId: root.scheduleTeamId

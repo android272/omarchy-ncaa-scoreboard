@@ -1044,6 +1044,7 @@ Ui.BarWidget {
             ScheduleView {
               width: parent.width
               visible: panel.viewName === "schedule"
+              scrollView: scroller
               ink: panel.ink
               teams: panel.followedTeams
               selectedTeamId: panel.scheduleTeamId

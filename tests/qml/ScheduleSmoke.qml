@@ -45,20 +45,30 @@ Item {
     }
   ]
 
-  ScheduleView {
-    id: view
+  Flickable {
+    id: flick
     width: parent.width
-    ink: "#cacccc"
-    teams: [
-      { id: "194", abbr: "OSU", name: "Ohio State Buckeyes", logo: logo("194") },
-      { id: "158", abbr: "NEB", name: "Nebraska Cornhuskers", logo: logo("158") }
-    ]
-    selectedTeamId: "194"
-    games: root.games
-    loading: false
-    failed: false
-    onReload: console.log("ScheduleSmoke: reload")
-    onTeamSelected: function(id) { console.log("ScheduleSmoke: selected " + id) }
+    height: 220
+    contentWidth: width
+    contentHeight: view.implicitHeight
+    clip: true
+
+    ScheduleView {
+      id: view
+      width: parent.width
+      scrollView: flick
+      ink: "#cacccc"
+      teams: [
+        { id: "194", abbr: "OSU", name: "Ohio State Buckeyes", logo: logo("194") },
+        { id: "158", abbr: "NEB", name: "Nebraska Cornhuskers", logo: logo("158") }
+      ]
+      selectedTeamId: "194"
+      games: root.games
+      loading: false
+      failed: false
+      onReload: console.log("ScheduleSmoke: reload")
+      onTeamSelected: function(id) { console.log("ScheduleSmoke: selected " + id) }
+    }
   }
 
   Component.onCompleted: Qt.callLater(root.run)
@@ -89,9 +99,20 @@ Item {
       + " results=" + view.results.length + " upcoming=" + view.upcoming.length
       + " logos=" + sources.length + " byes=" + byeLabels
       + " byeDate=" + byeDateShown + " h=" + view.implicitHeight)
-    if (view.games.length === 5 && view.results.length === 2 && view.upcoming.length === 3
-      && sources.length === 10 && byeLabels === 2 && byeDateShown && !weekLabelShown
-      && view.upcoming[0].phase === "pregame" && view.implicitHeight > 0)
+    root.contentOk = view.games.length === 5 && view.results.length === 2
+      && view.upcoming.length === 3 && sources.length === 10 && byeLabels === 2
+      && byeDateShown && !weekLabelShown && view.upcoming[0].phase === "pregame"
+      && view.implicitHeight > 0
+    view.scrollToNext()
+    Qt.callLater(root.check)
+  }
+
+  property bool contentOk: false
+
+  function check() {
+    console.log("ScheduleSmoke: scrollY=" + Math.round(flick.contentY)
+      + " contentOk=" + root.contentOk)
+    if (root.contentOk && flick.contentY > 0)
       console.log("ScheduleSmoke: OK")
     else
       console.log("ScheduleSmoke: failed")
