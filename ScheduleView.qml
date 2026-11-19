@@ -53,21 +53,36 @@ Column {
         readonly property var team: root.teams[index]
         readonly property bool selected: team && team.id === root.selectedTeamId
 
-        width: Math.max(Style.space(44), label.implicitWidth + Style.space(12))
+        width: Math.max(Style.space(56), label.implicitWidth + Style.space(32))
         height: Style.space(28)
         radius: Style.cornerRadius
         color: selected ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12) : "transparent"
         border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, selected ? 0.5 : 0.25)
         border.width: 1
 
-        Text {
-          id: label
+        Row {
           anchors.centerIn: parent
-          text: team ? (team.abbr || team.name) : ""
-          color: root.ink
-          font.family: Style.font.family
-          font.pixelSize: Style.font.bodySmall
-          font.bold: selected
+          spacing: Style.space(4)
+
+          Image {
+            width: Style.space(16)
+            height: width
+            source: team ? team.logo : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            smooth: true
+            anchors.verticalCenter: parent.verticalCenter
+          }
+
+          Text {
+            id: label
+            text: team ? (team.abbr || team.name) : ""
+            color: root.ink
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+            font.bold: selected
+            anchors.verticalCenter: parent.verticalCenter
+          }
         }
 
         MouseArea {

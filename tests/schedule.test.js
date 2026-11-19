@@ -15,7 +15,7 @@ function loadLibrary() {
   return context;
 }
 
-const { normalizeSchedule, rankText, rankedAbbr, resultText, scheduleUrl } = loadLibrary();
+const { logoOf, normalizeSchedule, rankText, rankedAbbr, resultText, scheduleUrl } = loadLibrary();
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "fixtures", "schedule-194.json"), "utf8"));
 
 function plain(value) {
@@ -26,6 +26,16 @@ test("schedule URL is built from the followed team id", () => {
   assert.equal(scheduleUrl("194"),
     "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/194/schedule");
   assert.equal(scheduleUrl(""), "");
+});
+
+test("logo selection prefers the feed's default logo", () => {
+  const logos = [
+    { href: "https://example.test/first.png", rel: ["full"] },
+    { href: "https://example.test/default.png", rel: ["full", "default"] },
+  ];
+  assert.equal(logoOf(logos), "https://example.test/default.png");
+  assert.equal(logoOf([logos[0]]), "https://example.test/first.png");
+  assert.equal(logoOf([]), "");
 });
 
 test("schedule keeps past scores, the next game, and future games in order", () => {
@@ -40,6 +50,8 @@ test("schedule keeps past scores, the next game, and future games in order", () 
   assert.equal(games[0].team.rank, 1);
   assert.equal(games[0].opponent.rank, null);
   assert.equal(games[0].venue, "Ohio Stadium");
+  assert.equal(games[0].team.logo, "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png");
+  assert.equal(games[0].opponent.logo, "https://a.espncdn.com/i/teamlogos/ncaa/500/2050.png");
   assert.equal(games[0].week, 1);
   assert.equal(resultText(games[0]), "W 56 - 3");
   assert.equal(resultText(games[1]), "L 23 - 24");

@@ -22,11 +22,6 @@ Rectangle {
     return Qt.formatDateTime(when, "ddd MMM d") + "\n" + Qt.formatDateTime(when, "h:mm AP")
   }
 
-  function matchupText(info) {
-    if (!info) return ""
-    return Schedule.rankedAbbr(info.team) + (info.isHome ? "  vs  " : "  at  ") + Schedule.rankedAbbr(info.opponent)
-  }
-
   function detailText(info) {
     if (!info) return ""
     if (info.venue) return info.venue
@@ -68,14 +63,76 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(2)
 
-      Text {
+      Row {
         width: parent.width
-        text: root.matchupText(root.game)
-        color: root.ink
-        font.family: Style.font.family
-        font.pixelSize: Style.font.body
-        font.bold: root.next
-        elide: Text.ElideRight
+        spacing: Style.space(4)
+
+        Image {
+          width: Style.space(22)
+          height: width
+          source: root.game && root.game.team ? root.game.team.logo : ""
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+          anchors.verticalCenter: parent.verticalCenter
+
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: Style.space(2)
+            radius: width / 2
+            color: "transparent"
+            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
+            border.width: 1
+            visible: parent.status !== Image.Ready
+          }
+        }
+
+        Text {
+          text: root.game ? Schedule.rankedAbbr(root.game.team) : ""
+          color: root.ink
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          font.bold: root.next
+          anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+          text: root.game ? (root.game.isHome ? "vs" : "at") : ""
+          color: root.ink
+          opacity: 0.6
+          font.family: Style.font.family
+          font.pixelSize: Style.font.bodySmall
+          anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+          text: root.game ? Schedule.rankedAbbr(root.game.opponent) : ""
+          color: root.ink
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          font.bold: root.next
+          anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Image {
+          width: Style.space(22)
+          height: width
+          source: root.game && root.game.opponent ? root.game.opponent.logo : ""
+          fillMode: Image.PreserveAspectFit
+          asynchronous: true
+          smooth: true
+          anchors.verticalCenter: parent.verticalCenter
+
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: Style.space(2)
+            radius: width / 2
+            color: "transparent"
+            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
+            border.width: 1
+            visible: parent.status !== Image.Ready
+          }
+        }
       }
 
       Text {
