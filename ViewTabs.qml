@@ -1,7 +1,7 @@
 import QtQuick
 import qs.Commons
 
-// Scoreboard, schedule, and rankings are views of the same panel, not one-way buttons.
+// Scoreboard, schedule, rankings, and settings are views of the same panel, not one-way buttons.
 Rectangle {
   id: root
 
@@ -11,6 +11,7 @@ Rectangle {
   signal scoreboardSelected()
   signal scheduleSelected()
   signal rankingsSelected()
+  signal settingsSelected()
 
   width: parent.width
   height: Style.space(34)
@@ -25,7 +26,7 @@ Rectangle {
     spacing: 0
 
     Item {
-      width: parent.width / 3
+      width: parent.width / 4
       height: parent.height
 
       Rectangle {
@@ -53,7 +54,7 @@ Rectangle {
     }
 
     Item {
-      width: parent.width / 3
+      width: parent.width / 4
       height: parent.height
 
       Rectangle {
@@ -81,7 +82,7 @@ Rectangle {
     }
 
     Item {
-      width: parent.width / 3
+      width: parent.width / 4
       height: parent.height
 
       Rectangle {
@@ -105,6 +106,34 @@ Rectangle {
       MouseArea {
         anchors.fill: parent
         onClicked: root.rankingsSelected()
+      }
+    }
+
+    Item {
+      width: parent.width / 4
+      height: parent.height
+
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, root.radius - 1)
+        color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b,
+          root.currentView === "settings" ? 0.16 : 0)
+      }
+
+      Text {
+        anchors.centerIn: parent
+        text: "Settings"
+        color: root.ink
+        opacity: root.currentView === "settings" ? 1 : 0.6
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        font.bold: root.currentView === "settings"
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        onClicked: root.settingsSelected()
       }
     }
   }

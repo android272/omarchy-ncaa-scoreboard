@@ -1,6 +1,6 @@
 # NCAA Scoreboard
 
-Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard, a scrollable season schedule, or the current rankings. A field-position graphic comes in a later phase.
+Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard, a scrollable season schedule, the current rankings, or the combined team/settings view. A field-position graphic comes in a later phase.
 
 This file is the working plan. Each session does one phase. The next phase starts only after the current one meets its checks.
 
@@ -11,7 +11,8 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
 - Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
 - Phase 6, team schedule tab: done. Scoreboard and schedule are panes of one tab bar, switchable either way. The schedule is a scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
-- Phase 7, rankings tab: done. Three tabs now, with ESPN's current polls and a combined list of ranked teams.
+- Phase 7, rankings tab: done. ESPN's current polls and a combined list of ranked teams.
+- Settings tab: done. Four tabs now; the team picker and settings share one panel.
 
 ## Product
 
@@ -27,12 +28,12 @@ This file is the working plan. Each session does one phase. The next phase start
 
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
-- Until a team is saved, the panel asks which teams to follow. Search needs two characters.
-- After a choice, `ViewTabs.qml` offers **Scoreboard**, **Schedule**, and **Rankings** pinned at the top of the panel, outside the `Flickable`, so they stay visible while any view scrolls. Both stay reachable; neither is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
+- Until a team is saved, the panel opens on **Settings**, where you pick teams to follow. Search needs two characters.
+- `ViewTabs.qml` offers **Scoreboard**, **Schedule**, **Rankings**, and **Settings** pinned at the top of the panel, outside the `Flickable`, so they stay visible while any view scrolls. Every view stays reachable; none is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
 - The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted; the view opens scrolled to that next game. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - The **Rankings** tab fetches ESPN's current polls once per open. It defaults to a combined list of every ranked team, ordered by poll (ESPN lists the major polls first) and then rank; each row shows the team's position in each poll. Buttons switch to a single poll's top 25, showing rank, logo, name, points, and movement (`↑`, `↓`, `NEW`, or `—`). Poll week and update date are shown above the list. Fetch failures keep the last list and offer `Try again`.
-- Settings can clear the followed teams and return to the team question.
+- The **Settings** tab also holds the team search and remove buttons, the unranked-label control, and a button to clear the followed teams.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
 
@@ -167,7 +168,7 @@ ScheduleView.qml  Phase 6 scroll view
 ScheduleRow.qml   Phase 6 game row
 RankingsView.qml  Phase 7 poll view and selector
 RankingRow.qml    Phase 7 ranked team row
-ViewTabs.qml      Scoreboard / schedule / rankings tab bar
+ViewTabs.qml      Scoreboard / schedule / rankings / settings tab bar
 scoreboard.js     Phase 1 normalizer
 schedule.js       Phase 6 schedule normalizer
 rankings.js       Phase 7 rankings normalizer

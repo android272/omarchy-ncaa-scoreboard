@@ -28,7 +28,7 @@ Ui.Panel {
     root.saveSetting("unrankedLabel", Scoreboard.nextUnrankedMode(root.unrankedMode))
   }
 
-  property string viewName: "pick"
+  property string viewName: "settings"
   property var catalog: []
   property var matches: []
   property bool catalogLoading: false
@@ -64,12 +64,12 @@ Ui.Panel {
   }
 
   function open() {
-    root.viewName = root.teamIds.length ? "game" : "pick"
+    root.viewName = root.teamIds.length ? "game" : "settings"
     root.ensureCatalog()
     root.controller.show()
     if (root.hostWidget && root.hostWidget.refresh) root.hostWidget.refresh()
     Qt.callLater(function() {
-      if (root.opened && root.viewName === "pick") searchField.forceActiveFocus()
+      if (root.opened && root.viewName === "settings") searchField.forceActiveFocus()
     })
   }
 
@@ -82,15 +82,10 @@ Ui.Panel {
     else root.open()
   }
 
-  function showTeams() {
-    root.viewName = "pick"
-    root.ensureCatalog()
-    Qt.callLater(function() { if (root.opened) searchField.forceActiveFocus() })
-  }
-
   function showSettings() {
     root.viewName = "settings"
-    searchField.focus = false
+    root.ensureCatalog()
+    Qt.callLater(function() { if (root.opened) searchField.forceActiveFocus() })
   }
 
   function showGame() {
@@ -175,7 +170,7 @@ Ui.Panel {
     root.hostWidget.saveTeams([])
     root.applyQuery("")
     searchField.text = ""
-    root.showTeams()
+    root.showSettings()
   }
 
   function ensureCatalog() {
@@ -207,7 +202,7 @@ Ui.Panel {
       if (root.teamIds[i] !== id) next.push(root.teamIds[i])
     }
     root.hostWidget.saveTeams(next)
-    if (!next.length) root.viewName = "pick"
+    if (!next.length) root.viewName = "settings"
   }
 
   function kickoffText(iso) {
@@ -635,15 +630,24 @@ Ui.Panel {
 
           Column {
             width: parent.width
-            spacing: Style.space(8)
-            visible: root.viewName === "pick"
+            spacing: Style.space(12)
+            visible: root.viewName === "settings"
+
+            Text {
+              width: parent.width
+              text: "Settings"
+              color: root.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.title
+              font.bold: true
+            }
 
             Text {
               width: parent.width
               text: "Which teams do you want to follow?"
               color: root.ink
               font.family: Style.font.family
-              font.pixelSize: Style.font.title
+              font.pixelSize: Style.font.body
               font.bold: true
               wrapMode: Text.WordWrap
             }
@@ -700,21 +704,6 @@ Ui.Panel {
                     onClicked: if (team) root.unfollow(team.id)
                   }
                 }
-              }
-
-              Ui.Button {
-                text: "Show scoreboard"
-                foreground: root.ink
-                onClicked: {
-                  root.viewName = "game"
-                  searchField.focus = false
-                }
-              }
-
-              Ui.Button {
-                text: "Settings"
-                foreground: root.ink
-                onClicked: root.showSettings()
               }
             }
 
@@ -843,29 +832,55 @@ Ui.Panel {
                 }
               }
             }
+
+            Text {
+              width: parent.width
+              text: "Unranked label"
+              color: root.ink
+              opacity: 0.7
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+            }
+
+            Ui.Button {
+              text: "Unranked: " + Scoreboard.unrankedLabel(root.unrankedMode)
+              foreground: root.ink
+              onClicked: root.cycleUnrankedMode()
+            }
+
+            Text {
+              width: parent.width
+              text: "Tap to cycle #, RV, — and off."
+              color: root.ink
+              opacity: 0.55
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+              wrapMode: Text.WordWrap
+            }
+
+            Ui.Button {
+              visible: root.teamIds.length > 0
+              text: root.teamIds.length > 1 ? "Clear teams" : "Clear team"
+              foreground: root.ink
+              onClicked: root.clearTeams()
+            }
+
+            Text {
+              width: parent.width
+              visible: root.teamIds.length > 0
+              text: "The bar goes back to the football until you pick a team."
+              color: root.ink
+              opacity: 0.7
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              wrapMode: Text.WordWrap
+            }
           }
 
           Column {
             width: parent.width
             spacing: Style.space(14)
             visible: root.viewName === "game"
-
-            Row {
-              width: parent.width
-              spacing: Style.space(8)
-
-              Ui.Button {
-                text: "Teams"
-                foreground: root.ink
-                onClicked: root.showTeams()
-              }
-
-              Ui.Button {
-                text: "Settings"
-                foreground: root.ink
-                onClicked: root.showSettings()
-              }
-            }
 
             Column {
               width: parent.width
@@ -932,98 +947,6 @@ Ui.Panel {
             onReload: root.ensureRankings()
             onPollSelected: function(id) { root.selectRankingsPoll(id) }
           }
-
-          Column {
-            width: parent.width
-            spacing: Style.space(12)
-            visible: root.viewName === "settings"
-
-            Row {
-              width: parent.width
-              spacing: Style.space(8)
-
-              Ui.Button {
-                text: "Teams"
-                foreground: root.ink
-                onClicked: root.showTeams()
-              }
-            }
-
-            Text {
-              width: parent.width
-              text: "Settings"
-              color: root.ink
-              font.family: Style.font.family
-              font.pixelSize: Style.font.title
-              font.bold: true
-            }
-
-            Text {
-              width: parent.width
-              text: root.teamIds.length ? "Following" : "No team followed."
-              color: root.ink
-              opacity: root.teamIds.length ? 0.7 : 1
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body
-              wrapMode: Text.WordWrap
-            }
-
-            Repeater {
-              model: root.followedTeams.length
-              delegate: Text {
-                required property int index
-                width: parent.width
-                text: root.followedTeams[index] ? root.followedTeams[index].name : ""
-                color: root.ink
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-                elide: Text.ElideRight
-              }
-            }
-
-            Text {
-              width: parent.width
-              text: "Unranked label"
-              color: root.ink
-              opacity: 0.7
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body
-            }
-
-            Ui.Button {
-              text: "Unranked: " + Scoreboard.unrankedLabel(root.unrankedMode)
-              foreground: root.ink
-              onClicked: root.cycleUnrankedMode()
-            }
-
-            Text {
-              width: parent.width
-              text: "Tap to cycle #, RV, — and off."
-              color: root.ink
-              opacity: 0.55
-              font.family: Style.font.family
-              font.pixelSize: Style.font.bodySmall
-              wrapMode: Text.WordWrap
-            }
-
-            Ui.Button {
-              visible: root.teamIds.length > 0
-              text: root.teamIds.length > 1 ? "Clear teams" : "Clear team"
-              foreground: root.ink
-              onClicked: root.clearTeams()
-            }
-
-            Text {
-              width: parent.width
-              visible: root.teamIds.length > 0
-              text: "The bar goes back to the football until you pick a team."
-              color: root.ink
-              opacity: 0.7
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body
-              wrapMode: Text.WordWrap
-            }
-          }
         }
 
         ViewTabs {
@@ -1035,14 +958,12 @@ Ui.Panel {
           anchors.leftMargin: Style.spacing.popupPadding
           anchors.rightMargin: Style.spacing.popupPadding
           z: 2
-          visible: root.teamIds.length > 0 && root.viewName !== "pick"
-          currentView: root.viewName === "schedule" ? "schedule"
-            : (root.viewName === "rankings" ? "rankings"
-            : (root.viewName === "game" ? "game" : ""))
+          currentView: root.viewName
           ink: root.ink
           onScoreboardSelected: root.showGame()
           onScheduleSelected: root.showSchedule()
           onRankingsSelected: root.showRankings()
+          onSettingsSelected: root.showSettings()
         }
       }
     }

@@ -183,7 +183,7 @@ Ui.BarWidget {
         panel.hostWidget.saveSetting("unrankedLabel", next)
     }
 
-    property string viewName: "pick"
+    property string viewName: "settings"
     property var catalog: []
     property var matches: []
     property bool catalogLoading: false
@@ -219,12 +219,12 @@ Ui.BarWidget {
     }
 
     function open() {
-      panel.viewName = panel.teamIds.length ? "game" : "pick"
+      panel.viewName = panel.teamIds.length ? "game" : "settings"
       panel.ensureCatalog()
       panel.controller.show()
       if (panel.hostWidget && panel.hostWidget.refresh) panel.hostWidget.refresh()
       Qt.callLater(function() {
-        if (panel.opened && panel.viewName === "pick") searchField.forceActiveFocus()
+        if (panel.opened && panel.viewName === "settings") searchField.forceActiveFocus()
       })
     }
 
@@ -237,15 +237,10 @@ Ui.BarWidget {
       else panel.open()
     }
 
-    function showTeams() {
-      panel.viewName = "pick"
-      panel.ensureCatalog()
-      Qt.callLater(function() { if (panel.opened) searchField.forceActiveFocus() })
-    }
-
     function showSettings() {
       panel.viewName = "settings"
-      searchField.focus = false
+      panel.ensureCatalog()
+      Qt.callLater(function() { if (panel.opened) searchField.forceActiveFocus() })
     }
 
     function showGame() {
@@ -317,7 +312,7 @@ Ui.BarWidget {
       panel.hostWidget.saveTeams([])
       panel.applyQuery("")
       searchField.text = ""
-      panel.showTeams()
+      panel.showSettings()
     }
 
     function ensureCatalog() {
@@ -349,7 +344,7 @@ Ui.BarWidget {
         if (panel.teamIds[i] !== id) next.push(panel.teamIds[i])
       }
       panel.hostWidget.saveTeams(next)
-      if (!next.length) panel.viewName = "pick"
+      if (!next.length) panel.viewName = "settings"
     }
 
     function kickoffText(iso) {
@@ -877,15 +872,24 @@ Ui.BarWidget {
 
             Column {
               width: parent.width
-              spacing: Style.space(8)
-              visible: panel.viewName === "pick"
+              spacing: Style.space(12)
+              visible: panel.viewName === "settings"
+
+              Text {
+                width: parent.width
+                text: "Settings"
+                color: panel.ink
+                font.family: Style.font.family
+                font.pixelSize: Style.font.title
+                font.bold: true
+              }
 
               Text {
                 width: parent.width
                 text: "Which teams do you want to follow?"
                 color: panel.ink
                 font.family: Style.font.family
-                font.pixelSize: Style.font.title
+                font.pixelSize: Style.font.body
                 font.bold: true
                 wrapMode: Text.WordWrap
               }
@@ -942,21 +946,6 @@ Ui.BarWidget {
                       onClicked: if (team) panel.unfollow(team.id)
                     }
                   }
-                }
-
-                Ui.Button {
-                  text: "Show scoreboard"
-                  foreground: panel.ink
-                  onClicked: {
-                    panel.viewName = "game"
-                    searchField.focus = false
-                  }
-                }
-
-                Ui.Button {
-                  text: "Settings"
-                  foreground: panel.ink
-                  onClicked: panel.showSettings()
                 }
               }
 
@@ -1085,29 +1074,55 @@ Ui.BarWidget {
                   }
                 }
               }
+
+              Text {
+                width: parent.width
+                text: "Unranked label"
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              Ui.Button {
+                text: "Unranked: " + Scoreboard.unrankedLabel(panel.unrankedMode)
+                foreground: panel.ink
+                onClicked: panel.cycleUnrankedMode()
+              }
+
+              Text {
+                width: parent.width
+                text: "Tap to cycle #, RV, — and off."
+                color: panel.ink
+                opacity: 0.55
+                font.family: Style.font.family
+                font.pixelSize: Style.font.bodySmall
+                wrapMode: Text.WordWrap
+              }
+
+              Ui.Button {
+                visible: panel.teamIds.length > 0
+                text: panel.teamIds.length > 1 ? "Clear teams" : "Clear team"
+                foreground: panel.ink
+                onClicked: panel.clearTeams()
+              }
+
+              Text {
+                width: parent.width
+                visible: panel.teamIds.length > 0
+                text: "The bar goes back to the football until you pick a team."
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+              }
             }
 
             Column {
               width: parent.width
               spacing: Style.space(14)
               visible: panel.viewName === "game"
-
-              Row {
-                width: parent.width
-                spacing: Style.space(8)
-
-                Ui.Button {
-                  text: "Teams"
-                  foreground: panel.ink
-                  onClicked: panel.showTeams()
-                }
-
-                Ui.Button {
-                  text: "Settings"
-                  foreground: panel.ink
-                  onClicked: panel.showSettings()
-                }
-              }
 
               Column {
                 width: parent.width
@@ -1174,98 +1189,6 @@ Ui.BarWidget {
               onReload: panel.ensureRankings()
               onPollSelected: function(id) { panel.selectRankingsPoll(id) }
             }
-
-            Column {
-              width: parent.width
-              spacing: Style.space(12)
-              visible: panel.viewName === "settings"
-
-              Row {
-                width: parent.width
-                spacing: Style.space(8)
-
-                Ui.Button {
-                  text: "Teams"
-                  foreground: panel.ink
-                  onClicked: panel.showTeams()
-                }
-              }
-
-              Text {
-                width: parent.width
-                text: "Settings"
-                color: panel.ink
-                font.family: Style.font.family
-                font.pixelSize: Style.font.title
-                font.bold: true
-              }
-
-              Text {
-                width: parent.width
-                text: panel.teamIds.length ? "Following" : "No team followed."
-                color: panel.ink
-                opacity: panel.teamIds.length ? 0.7 : 1
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-                wrapMode: Text.WordWrap
-              }
-
-              Repeater {
-                model: panel.followedTeams.length
-                delegate: Text {
-                  required property int index
-                  width: parent.width
-                  text: panel.followedTeams[index] ? panel.followedTeams[index].name : ""
-                  color: panel.ink
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.body
-                  elide: Text.ElideRight
-                }
-              }
-
-              Text {
-                width: parent.width
-                text: "Unranked label"
-                color: panel.ink
-                opacity: 0.7
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-              }
-
-              Ui.Button {
-                text: "Unranked: " + Scoreboard.unrankedLabel(panel.unrankedMode)
-                foreground: panel.ink
-                onClicked: panel.cycleUnrankedMode()
-              }
-
-              Text {
-                width: parent.width
-                text: "Tap to cycle #, RV, — and off."
-                color: panel.ink
-                opacity: 0.55
-                font.family: Style.font.family
-                font.pixelSize: Style.font.bodySmall
-                wrapMode: Text.WordWrap
-              }
-
-              Ui.Button {
-                visible: panel.teamIds.length > 0
-                text: panel.teamIds.length > 1 ? "Clear teams" : "Clear team"
-                foreground: panel.ink
-                onClicked: panel.clearTeams()
-              }
-
-              Text {
-                width: parent.width
-                visible: panel.teamIds.length > 0
-                text: "The bar goes back to the football until you pick a team."
-                color: panel.ink
-                opacity: 0.7
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-                wrapMode: Text.WordWrap
-              }
-            }
           }
         }
 
@@ -1278,14 +1201,12 @@ Ui.BarWidget {
           anchors.leftMargin: Style.spacing.popupPadding
           anchors.rightMargin: Style.spacing.popupPadding
           z: 2
-          visible: panel.teamIds.length > 0 && panel.viewName !== "pick"
-          currentView: panel.viewName === "schedule" ? "schedule"
-            : (panel.viewName === "rankings" ? "rankings"
-            : (panel.viewName === "game" ? "game" : ""))
+          currentView: panel.viewName
           ink: panel.ink
           onScoreboardSelected: panel.showGame()
           onScheduleSelected: panel.showSchedule()
           onRankingsSelected: panel.showRankings()
+          onSettingsSelected: panel.showSettings()
         }
       }
     }
