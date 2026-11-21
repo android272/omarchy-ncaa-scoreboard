@@ -1,6 +1,6 @@
 # NCAA Scoreboard
 
-Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard or a scrollable season schedule. A field-position graphic comes in a later phase.
+Omarchy top-bar plugin for the college football teams you follow. The bar shows a football and, once a followed team has a game today, the score. A click opens a panel that asks which teams to track, then shows that game's scoreboard, a scrollable season schedule, or the current rankings. A field-position graphic comes in a later phase.
 
 This file is the working plan. Each session does one phase. The next phase starts only after the current one meets its checks.
 
@@ -11,6 +11,7 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
 - Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
 - Phase 6, team schedule tab: done. Scoreboard and schedule are panes of one tab bar, switchable either way. The schedule is a scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
+- Phase 7, rankings tab: done. Three tabs now, with ESPN's current polls and a combined list of ranked teams.
 
 ## Product
 
@@ -27,9 +28,10 @@ This file is the working plan. Each session does one phase. The next phase start
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
 - Until a team is saved, the panel asks which teams to follow. Search needs two characters.
-- After a choice, `ViewTabs.qml` offers **Scoreboard** and **Schedule** pinned at the top of the panel, outside the `Flickable`, so they stay visible while either view scrolls. Both stay reachable; neither is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
+- After a choice, `ViewTabs.qml` offers **Scoreboard**, **Schedule**, and **Rankings** pinned at the top of the panel, outside the `Flickable`, so they stay visible while any view scrolls. Both stay reachable; neither is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
 - The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted; the view opens scrolled to that next game. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
+- The **Rankings** tab fetches ESPN's current polls once per open. It defaults to a combined list of every ranked team, ordered by poll (ESPN lists the major polls first) and then rank; each row shows the team's position in each poll. Buttons switch to a single poll's top 25, showing rank, logo, name, points, and movement (`↑`, `↓`, `NEW`, or `—`). Poll week and update date are shown above the list. Fetch failures keep the last list and offer `Try again`.
 - Settings can clear the followed teams and return to the team question.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
@@ -41,7 +43,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 | Plugin id | `android272.ncaa-scoreboard` |
 | Kind | `bar-widget` only |
 | Followed teams | None until chosen in the panel. Stored as `teamIds` on the bar entry. |
-| Data | ESPN site scoreboard and team schedule. No API key |
+| Data | ESPN site scoreboard, team schedule, and rankings. No API key |
 | Fetch | `curl` through `Quickshell.Io.Process`, same approach as the weather plugin |
 | Logic | Plain JS normalizer, tested in Node against saved fixtures |
 | Settings | `teamIds` inline on the bar entry. No default team in the manifest. |
@@ -81,6 +83,14 @@ Fields the normalizer reads:
 - Each competitor: `homeAway`, `score`, `team.id`, `team.abbreviation`, `team.displayName`, `team.logo`, `team.color`
 
 `down` and `distance` are `-1` between plays and right after a score. Timeouts live on `situation`, not on the competitor.
+
+The rankings tab uses one more request:
+
+```
+GET https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings
+```
+
+One response carries every active poll. Each `rankings[]` entry has `id`, `name`, `shortName`, `type` (`cfp`, `ap`, `usa`, `fcs`, `afca`), `occurrence.displayValue` (for example `Week 12`), `date`, `lastUpdated`, and `ranks[]`. Each rank has `current`, `previous`, `trend` (`-`, `+n`, `-n`, or `NEW`), `points`, `firstPlaceVotes`, and a `team` with `id`, `location`, `name`, `nickname`, `abbreviation`, `color`, and `logos[]`. `fixtures/rankings.json` keeps three polls and four ranks each. A `previous` of `0` means a new entry. `normalizeRankings` sorts ranks, drops entries without a team or rank, and prepends a combined view: one row per team, ordered by the earliest poll in the feed and then rank, with all of that team's placements attached.
 
 On that date Ohio State was event `401858522`, Northwestern at Ohio State, home team `194`. `fixtures/live.json` freezes a between-plays moment: NU 13, OSU 21, 2:48 in the 3rd, `down` and `distance` both `-1`, `yardLine` 65. A later live read of the same game was 2nd and 11 at yard line 44 with possession `77`. Logos are `https://a.espncdn.com/i/teamlogos/ncaa/500/<id>.png`.
 
@@ -149,17 +159,20 @@ The scoreboard names DraftKings as a provider. The plugin does not read odds or 
 
 ```
 manifest.json     Phase 2
-BarWidget.qml     Phase 2, inline panel + schedule tab
-Panel.qml         Phase 3, standalone panel + schedule tab
+BarWidget.qml     Phase 2, inline panel + schedule and rankings tabs
+Panel.qml         Phase 3, standalone panel + schedule and rankings tabs
 Field.qml         Phase 4
 Football.qml      theme-colored off-day icon
 ScheduleView.qml  Phase 6 scroll view
 ScheduleRow.qml   Phase 6 game row
-ViewTabs.qml      Scoreboard / schedule tab bar
+RankingsView.qml  Phase 7 poll view and selector
+RankingRow.qml    Phase 7 ranked team row
+ViewTabs.qml      Scoreboard / schedule / rankings tab bar
 scoreboard.js     Phase 1 normalizer
 schedule.js       Phase 6 schedule normalizer
+rankings.js       Phase 7 rankings normalizer
 tests/            Node tests + headless QML smokes
-fixtures/         trimmed scoreboard and schedule samples
+fixtures/         trimmed scoreboard, schedule, and rankings samples
 scripts/check.sh  the check for every phase
 README.md
 PLAN.md
@@ -242,11 +255,23 @@ Done when that list has been tried against fixtures or a live game.
 
 Done when `scripts/check.sh` passes, including the headless `ScheduleSmoke` that instantiates the real `ScheduleView` and `ScheduleRow`. A visual pass in the live shell is still owed.
 
+### Phase 7 — Rankings tab
+
+- A third tab opens ESPN's current polls and fetches the rankings feed once per open.
+- `rankings.js` normalizes all polls into dated lists with rank, trend, points, and team identity; it also builds one combined list of ranked teams with each team's placements.
+- `RankingsView.qml` shows the poll week and update date, buttons for the combined view and every poll, loading and failure states with a retry, and the rows. `RankingRow.qml` renders one team.
+- The combined view leads with ESPN's major polls, so a Division II number one does not outrank an AP number one.
+- Both panel variants wire the same store, view, and signals. Selecting a poll only changes the visible list; it does not refetch.
+- Node tests cover normalization, the combined view, helpers, and broken payloads. `TabsSmoke` covers the third tab; `RankingsSmoke` instantiates the real view and row.
+
+Done when `scripts/check.sh` passes. A visual pass in the live shell is still owed.
+
 ## Out of scope
 
 - Any sport other than college football.
 - Fetching every followed team's schedule at once. The tab loads one team at a time.
 - Play-by-play text, win probability, and betting.
+- Rankings for unranked teams. ESPN publishes poll positions for the top 25 of each poll only.
 - A fullscreen overlay or a second plugin kind.
 - Logo files on disk. The panel loads the ESPN logo URL.
 

@@ -11,6 +11,7 @@ Item {
   property string view: "game"
   property int scoreboardClicks: 0
   property int scheduleClicks: 0
+  property int rankingsClicks: 0
   property bool contentOk: false
 
   Item {
@@ -47,6 +48,10 @@ Item {
         root.view = "schedule"
         root.scheduleClicks++
       }
+      onRankingsSelected: {
+        root.view = "rankings"
+        root.rankingsClicks++
+      }
     }
   }
 
@@ -69,11 +74,19 @@ Item {
     tabs.scheduleSelected()
     var after = {}
     opacities(tabs, after)
+    tabs.rankingsSelected()
+    var ranked = {}
+    opacities(tabs, ranked)
 
     root.contentOk = tabs.height > 0
       && near(before["Scoreboard"], 1) && near(before["Schedule"], 0.6)
+      && near(before["Rankings"], 0.6)
       && near(after["Scoreboard"], 0.6) && near(after["Schedule"], 1)
+      && near(after["Rankings"], 0.6)
+      && near(ranked["Scoreboard"], 0.6) && near(ranked["Schedule"], 0.6)
+      && near(ranked["Rankings"], 1)
       && root.scoreboardClicks === 0 && root.scheduleClicks === 1
+      && root.rankingsClicks === 1
 
     var tabY = tabs.y
     flick.contentY = 120

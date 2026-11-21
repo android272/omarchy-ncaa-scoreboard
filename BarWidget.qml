@@ -4,6 +4,7 @@ import qs.Commons
 import qs.Ui as Ui
 import "scoreboard.js" as Scoreboard
 import "schedule.js" as Schedule
+import "rankings.js" as Rankings
 
 Ui.BarWidget {
   id: root
@@ -180,6 +181,11 @@ Ui.BarWidget {
     property bool scheduleLoading: false
     property bool scheduleFailed: false
 
+    property var rankings: []
+    property string rankingsPollId: "all"
+    property bool rankingsLoading: false
+    property bool rankingsFailed: false
+
     readonly property var followedTeams: {
       var byId = {}
       for (var i = 0; i < catalog.length; i++) byId[catalog[i].id] = catalog[i]
@@ -235,6 +241,25 @@ Ui.BarWidget {
       panel.viewName = "schedule"
       searchField.focus = false
       panel.ensureSchedule()
+    }
+
+    function showRankings() {
+      panel.viewName = "rankings"
+      searchField.focus = false
+      panel.ensureRankings()
+    }
+
+    function selectRankingsPoll(id) {
+      panel.rankingsPollId = String(id)
+    }
+
+    function ensureRankings() {
+      if (rankingsProc.running) return
+      panel.rankingsLoading = true
+      panel.rankingsFailed = false
+      if (panel.rankings.length && !Rankings.pollById(panel.rankings, panel.rankingsPollId))
+        panel.rankingsPollId = Rankings.defaultPollId(panel.rankings)
+      rankingsProc.running = true
     }
 
     function scheduleId() {
@@ -520,6 +545,40 @@ Ui.BarWidget {
       }
     }
 
+    Process {
+      id: rankingsProc
+      command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Rankings.RANKINGS_URL]
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          panel.rankingsLoading = false
+          var raw = String(text || "").trim()
+          if (!raw) {
+            panel.rankingsFailed = panel.rankings.length === 0
+            return
+          }
+          try {
+            var polls = Rankings.normalizeRankings(JSON.parse(raw))
+            if (!polls.length) {
+              panel.rankingsFailed = panel.rankings.length === 0
+              return
+            }
+            panel.rankings = polls
+            if (!Rankings.pollById(polls, panel.rankingsPollId))
+              panel.rankingsPollId = Rankings.defaultPollId(polls)
+            panel.rankingsFailed = false
+          } catch (err) {
+            panel.rankingsFailed = panel.rankings.length === 0
+          }
+        }
+      }
+      onExited: function(code) {
+        if (code === 0) return
+        panel.rankingsLoading = false
+        panel.rankingsFailed = panel.rankings.length === 0
+      }
+    }
+
     Component {
       id: scoreboardView
 
@@ -745,8 +804,9 @@ Ui.BarWidget {
       open: panel.opened
       centerOnBar: false
       focusTarget: keyCatcher
+      padding: 0
       contentWidth: popup.fittedContentWidth(Style.space(440))
-      contentHeight: popup.fittedContentHeight(page.implicitHeight, Style.space(520))
+      contentHeight: popup.fittedContentHeight(page.implicitHeight + Style.spacing.popupPadding * 2, Style.space(520))
 
       Ui.PanelKeyCatcher {
         id: keyCatcher
@@ -757,7 +817,8 @@ Ui.BarWidget {
         Flickable {
           id: scroller
           anchors.fill: parent
-          anchors.topMargin: viewTabs.visible ? viewTabs.height + Style.space(12) : 0
+          anchors.topMargin: viewTabs.visible ? Style.spacing.popupPadding + viewTabs.height + Style.space(12) : Style.spacing.popupPadding
+          anchors.bottomMargin: Style.spacing.popupPadding
           contentWidth: width
           contentHeight: page.implicitHeight
           clip: true
@@ -766,7 +827,8 @@ Ui.BarWidget {
 
           Column {
             id: page
-            width: scroller.width
+            x: Style.spacing.popupPadding
+            width: scroller.width - Style.spacing.popupPadding * 2
             spacing: Style.space(12)
 
             Column {
@@ -1034,7 +1096,8 @@ Ui.BarWidget {
 
               Loader {
                 id: boardLoader
-                width: parent.width
+                x: -Style.spacing.popupPadding
+                width: parent.width + Style.spacing.popupPadding * 2
                 active: panel.hasGame
                 visible: active
                 sourceComponent: scoreboardView
@@ -1053,6 +1116,19 @@ Ui.BarWidget {
               failed: panel.scheduleFailed
               onReload: panel.ensureSchedule()
               onTeamSelected: function(id) { panel.selectScheduleTeam(id) }
+            }
+
+            RankingsView {
+              width: parent.width
+              visible: panel.viewName === "rankings"
+              scrollView: scroller
+              ink: panel.ink
+              polls: panel.rankings
+              selectedPollId: panel.rankingsPollId
+              loading: panel.rankingsLoading
+              failed: panel.rankingsFailed
+              onReload: panel.ensureRankings()
+              onPollSelected: function(id) { panel.selectRankingsPoll(id) }
             }
 
             Column {
@@ -1129,13 +1205,18 @@ Ui.BarWidget {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
+          anchors.topMargin: Style.spacing.popupPadding
+          anchors.leftMargin: Style.spacing.popupPadding
+          anchors.rightMargin: Style.spacing.popupPadding
           z: 2
           visible: panel.teamIds.length > 0 && panel.viewName !== "pick"
           currentView: panel.viewName === "schedule" ? "schedule"
-            : (panel.viewName === "game" ? "game" : "")
+            : (panel.viewName === "rankings" ? "rankings"
+            : (panel.viewName === "game" ? "game" : ""))
           ink: panel.ink
           onScoreboardSelected: panel.showGame()
           onScheduleSelected: panel.showSchedule()
+          onRankingsSelected: panel.showRankings()
         }
       }
     }

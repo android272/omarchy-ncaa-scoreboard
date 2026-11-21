@@ -5,6 +5,7 @@ import qs.Ui as Ui
 import "scoreboard.js" as Scoreboard
 import "schedule.js" as Schedule
 import "teams.js" as Teams
+import "rankings.js" as Rankings
 
 Ui.Panel {
   id: root
@@ -35,6 +36,11 @@ Ui.Panel {
   property var scheduleGames: []
   property bool scheduleLoading: false
   property bool scheduleFailed: false
+
+  property var rankings: []
+  property string rankingsPollId: "all"
+  property bool rankingsLoading: false
+  property bool rankingsFailed: false
 
   readonly property var followedTeams: {
     var byId = {}
@@ -91,6 +97,25 @@ Ui.Panel {
     root.viewName = "schedule"
     searchField.focus = false
     root.ensureSchedule()
+  }
+
+  function showRankings() {
+    root.viewName = "rankings"
+    searchField.focus = false
+    root.ensureRankings()
+  }
+
+  function selectRankingsPoll(id) {
+    root.rankingsPollId = String(id)
+  }
+
+  function ensureRankings() {
+    if (rankingsProc.running) return
+    root.rankingsLoading = true
+    root.rankingsFailed = false
+    if (root.rankings.length && !Rankings.pollById(root.rankings, root.rankingsPollId))
+      root.rankingsPollId = Rankings.defaultPollId(root.rankings)
+    rankingsProc.running = true
   }
 
   function scheduleId() {
@@ -273,6 +298,40 @@ Ui.Panel {
       if (code === 0 || scheduleProc.token !== root.scheduleToken) return
       root.scheduleLoading = false
       root.scheduleFailed = root.scheduleGames.length === 0
+    }
+  }
+
+  Process {
+    id: rankingsProc
+    command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Rankings.RANKINGS_URL]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        root.rankingsLoading = false
+        var raw = String(text || "").trim()
+        if (!raw) {
+          root.rankingsFailed = root.rankings.length === 0
+          return
+        }
+        try {
+          var polls = Rankings.normalizeRankings(JSON.parse(raw))
+          if (!polls.length) {
+            root.rankingsFailed = root.rankings.length === 0
+            return
+          }
+          root.rankings = polls
+          if (!Rankings.pollById(polls, root.rankingsPollId))
+            root.rankingsPollId = Rankings.defaultPollId(polls)
+          root.rankingsFailed = false
+        } catch (err) {
+          root.rankingsFailed = root.rankings.length === 0
+        }
+      }
+    }
+    onExited: function(code) {
+      if (code === 0) return
+      root.rankingsLoading = false
+      root.rankingsFailed = root.rankings.length === 0
     }
   }
 
@@ -501,8 +560,9 @@ Ui.Panel {
     open: root.opened
     centerOnBar: false
     focusTarget: keyCatcher
+    padding: 0
     contentWidth: panel.fittedContentWidth(Style.space(440))
-    contentHeight: panel.fittedContentHeight(page.implicitHeight, Style.space(520))
+    contentHeight: panel.fittedContentHeight(page.implicitHeight + Style.spacing.popupPadding * 2, Style.space(520))
 
     Ui.PanelKeyCatcher {
       id: keyCatcher
@@ -513,7 +573,8 @@ Ui.Panel {
       Flickable {
         id: scroller
         anchors.fill: parent
-        anchors.topMargin: viewTabs.visible ? viewTabs.height + Style.space(12) : 0
+        anchors.topMargin: viewTabs.visible ? Style.spacing.popupPadding + viewTabs.height + Style.space(12) : Style.spacing.popupPadding
+        anchors.bottomMargin: Style.spacing.popupPadding
         contentWidth: width
         contentHeight: page.implicitHeight
         clip: true
@@ -522,7 +583,8 @@ Ui.Panel {
 
         Column {
           id: page
-          width: scroller.width
+          x: Style.spacing.popupPadding
+          width: scroller.width - Style.spacing.popupPadding * 2
           spacing: Style.space(12)
 
           Column {
@@ -790,7 +852,8 @@ Ui.Panel {
 
             Loader {
               id: boardLoader
-              width: parent.width
+              x: -Style.spacing.popupPadding
+              width: parent.width + Style.spacing.popupPadding * 2
               active: root.hasGame
               visible: active
               sourceComponent: scoreboardView
@@ -809,6 +872,19 @@ Ui.Panel {
             failed: root.scheduleFailed
             onReload: root.ensureSchedule()
             onTeamSelected: function(id) { root.selectScheduleTeam(id) }
+          }
+
+          RankingsView {
+            width: parent.width
+            visible: root.viewName === "rankings"
+            scrollView: scroller
+            ink: root.ink
+            polls: root.rankings
+            selectedPollId: root.rankingsPollId
+            loading: root.rankingsLoading
+            failed: root.rankingsFailed
+            onReload: root.ensureRankings()
+            onPollSelected: function(id) { root.selectRankingsPoll(id) }
           }
 
           Column {
@@ -884,13 +960,18 @@ Ui.Panel {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
+          anchors.topMargin: Style.spacing.popupPadding
+          anchors.leftMargin: Style.spacing.popupPadding
+          anchors.rightMargin: Style.spacing.popupPadding
           z: 2
           visible: root.teamIds.length > 0 && root.viewName !== "pick"
           currentView: root.viewName === "schedule" ? "schedule"
-            : (root.viewName === "game" ? "game" : "")
+            : (root.viewName === "rankings" ? "rankings"
+            : (root.viewName === "game" ? "game" : ""))
           ink: root.ink
           onScoreboardSelected: root.showGame()
           onScheduleSelected: root.showSchedule()
+          onRankingsSelected: root.showRankings()
         }
       }
     }

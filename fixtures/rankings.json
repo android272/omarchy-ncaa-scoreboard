@@ -1,0 +1,391 @@
+{
+  "rankings": [
+    {
+      "id": "21",
+      "name": "Playoff Committee Rankings",
+      "shortName": "CFP Rankings",
+      "type": "cfp",
+      "occurrence": {
+        "number": 12,
+        "type": "week",
+        "last": false,
+        "value": "12",
+        "displayValue": "Week 12"
+      },
+      "date": "2026-11-17T08:00Z",
+      "lastUpdated": "2026-11-18T05:46Z",
+      "ranks": [
+        {
+          "current": 1,
+          "previous": 1,
+          "points": 0,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "61",
+            "location": "Georgia",
+            "name": "Bulldogs",
+            "nickname": "Georgia",
+            "abbreviation": "UGA",
+            "color": "ba0c2f",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T23:48Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 2,
+          "previous": 2,
+          "points": 0,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "254",
+            "location": "Utah",
+            "name": "Utes",
+            "nickname": "Utah",
+            "abbreviation": "UTAH",
+            "color": "be0000",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 3,
+          "previous": 3,
+          "points": 0,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "333",
+            "location": "Alabama",
+            "name": "Crimson Tide",
+            "nickname": "Alabama",
+            "abbreviation": "ALA",
+            "color": "9e1b32",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/333.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T23:48Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 4,
+          "previous": 4,
+          "points": 0,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "26",
+            "location": "UCLA",
+            "name": "Bruins",
+            "nickname": "UCLA",
+            "abbreviation": "UCLA",
+            "color": "2774ae",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "name": "AP Top 25",
+      "shortName": "AP Poll",
+      "type": "ap",
+      "occurrence": {
+        "number": 12,
+        "type": "week",
+        "last": false,
+        "value": "12",
+        "displayValue": "Week 12"
+      },
+      "date": "2026-11-16T08:00Z",
+      "lastUpdated": "2026-11-16T22:19Z",
+      "ranks": [
+        {
+          "current": 1,
+          "previous": 1,
+          "points": 1734,
+          "firstPlaceVotes": 58,
+          "trend": "-",
+          "team": {
+            "id": "61",
+            "location": "Georgia",
+            "name": "Bulldogs",
+            "nickname": "Georgia",
+            "abbreviation": "UGA",
+            "color": "ba0c2f",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T23:48Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 2,
+          "previous": 2,
+          "points": 1677,
+          "firstPlaceVotes": 10,
+          "trend": "-",
+          "team": {
+            "id": "254",
+            "location": "Utah",
+            "name": "Utes",
+            "nickname": "Utah",
+            "abbreviation": "UTAH",
+            "color": "be0000",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 3,
+          "previous": 3,
+          "points": 1584,
+          "firstPlaceVotes": 2,
+          "trend": "-",
+          "team": {
+            "id": "87",
+            "location": "Notre Dame",
+            "name": "Fighting Irish",
+            "nickname": "Notre Dame",
+            "abbreviation": "ND",
+            "color": "062340",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T22:33Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 4,
+          "previous": 4,
+          "points": 1552,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "26",
+            "location": "UCLA",
+            "name": "Bruins",
+            "nickname": "UCLA",
+            "abbreviation": "UCLA",
+            "color": "2774ae",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "AFCA Coaches Poll",
+      "shortName": "AFCA Coaches Poll",
+      "type": "usa",
+      "occurrence": {
+        "number": 12,
+        "type": "week",
+        "last": false,
+        "value": "12",
+        "displayValue": "Week 12"
+      },
+      "date": "2026-11-15T08:00Z",
+      "lastUpdated": "2026-11-15T21:42Z",
+      "ranks": [
+        {
+          "current": 1,
+          "previous": 1,
+          "points": 1802,
+          "firstPlaceVotes": 58,
+          "trend": "-",
+          "team": {
+            "id": "61",
+            "location": "Georgia",
+            "name": "Bulldogs",
+            "nickname": "Georgia",
+            "abbreviation": "UGA",
+            "color": "ba0c2f",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T23:48Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 2,
+          "previous": 2,
+          "points": 1729,
+          "firstPlaceVotes": 11,
+          "trend": "-",
+          "team": {
+            "id": "254",
+            "location": "Utah",
+            "name": "Utes",
+            "nickname": "Utah",
+            "abbreviation": "UTAH",
+            "color": "be0000",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 3,
+          "previous": 3,
+          "points": 1630,
+          "firstPlaceVotes": 1,
+          "trend": "-",
+          "team": {
+            "id": "87",
+            "location": "Notre Dame",
+            "name": "Fighting Irish",
+            "nickname": "Notre Dame",
+            "abbreviation": "ND",
+            "color": "062340",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/87.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-19T22:33Z"
+              }
+            ]
+          }
+        },
+        {
+          "current": 4,
+          "previous": 4,
+          "points": 1594,
+          "firstPlaceVotes": 0,
+          "trend": "-",
+          "team": {
+            "id": "26",
+            "location": "UCLA",
+            "name": "Bruins",
+            "nickname": "UCLA",
+            "abbreviation": "UCLA",
+            "color": "2774ae",
+            "logos": [
+              {
+                "href": "https://a.espncdn.com/i/teamlogos/ncaa/500/26.png",
+                "width": 500,
+                "height": 500,
+                "alt": "",
+                "rel": [
+                  "full",
+                  "default"
+                ],
+                "lastUpdated": "2025-12-23T01:44Z"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

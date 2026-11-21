@@ -1,7 +1,7 @@
 import QtQuick
 import qs.Commons
 
-// Scoreboard and schedule are two views of the same panel, not a one-way button.
+// Scoreboard, schedule, and rankings are views of the same panel, not one-way buttons.
 Rectangle {
   id: root
 
@@ -10,6 +10,7 @@ Rectangle {
 
   signal scoreboardSelected()
   signal scheduleSelected()
+  signal rankingsSelected()
 
   width: parent.width
   height: Style.space(34)
@@ -24,7 +25,7 @@ Rectangle {
     spacing: 0
 
     Item {
-      width: parent.width / 2
+      width: parent.width / 3
       height: parent.height
 
       Rectangle {
@@ -52,7 +53,7 @@ Rectangle {
     }
 
     Item {
-      width: parent.width / 2
+      width: parent.width / 3
       height: parent.height
 
       Rectangle {
@@ -76,6 +77,34 @@ Rectangle {
       MouseArea {
         anchors.fill: parent
         onClicked: root.scheduleSelected()
+      }
+    }
+
+    Item {
+      width: parent.width / 3
+      height: parent.height
+
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, root.radius - 1)
+        color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b,
+          root.currentView === "rankings" ? 0.16 : 0)
+      }
+
+      Text {
+        anchors.centerIn: parent
+        text: "Rankings"
+        color: root.ink
+        opacity: root.currentView === "rankings" ? 1 : 0.6
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        font.bold: root.currentView === "rankings"
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        onClicked: root.rankingsSelected()
       }
     }
   }
