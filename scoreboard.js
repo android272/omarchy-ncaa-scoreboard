@@ -241,10 +241,60 @@ function teamSide(competitors, side) {
     abbr: team.abbreviation || "",
     name: team.displayName || "",
     score: toCount(row.score),
+    rank: teamRank(row),
     logo: team.logo || null,
     color: cssColor(team.color),
     timeouts: null,
   };
+}
+
+// ESPN uses 99 (and sometimes 0) for an unranked team.
+function teamRank(row) {
+  const rank = toCount(row && row.curatedRank && row.curatedRank.current);
+  if (rank === 99 || rank === 0) return null;
+  return rank;
+}
+
+function rankText(rank) {
+  return rank ? "#" + rank : "";
+}
+
+// What an unranked team shows in the scoreboard corner. The default is a faint
+// "#"; the other choices let a user prefer "RV" or a dash instead.
+var UNRANKED_MODES = ["hash", "rv", "dash", "none"];
+var UNRANKED_DEFAULT = "hash";
+
+function unrankedMode(settings) {
+  var value = settings && settings.unrankedLabel;
+  for (var i = 0; i < UNRANKED_MODES.length; i++) {
+    if (UNRANKED_MODES[i] === value) return value;
+  }
+  return UNRANKED_DEFAULT;
+}
+
+function nextUnrankedMode(mode) {
+  var current = unrankedMode({ unrankedLabel: mode });
+  var index = UNRANKED_MODES.indexOf(current);
+  return UNRANKED_MODES[(index + 1) % UNRANKED_MODES.length];
+}
+
+function unrankedText(mode) {
+  if (mode === "hash") return "#";
+  if (mode === "rv") return "RV";
+  if (mode === "dash") return "—";
+  return "";
+}
+
+function unrankedLabel(mode) {
+  if (mode === "hash") return "#";
+  if (mode === "rv") return "RV";
+  if (mode === "dash") return "—";
+  return "nothing";
+}
+
+// The scoreboard corner shows the real rank, or the configured unranked label.
+function rankCornerText(rank, mode) {
+  return rankText(rank) || unrankedText(unrankedMode({ unrankedLabel: mode }));
 }
 
 function liveDown(situation) {

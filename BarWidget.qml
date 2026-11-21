@@ -94,6 +94,15 @@ Ui.BarWidget {
     }
   }
 
+  function saveSetting(key, value) {
+    var entry = { id: root.moduleName }
+    for (var item in root.settings) if (item !== "id" && item !== "teamId") entry[item] = root.settings[item]
+    entry[key] = value
+    root.settings = entry
+    if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function")
+      root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
   function saveTeams(ids) {
     var entry = { id: root.moduleName }
     for (var key in root.settings) if (key !== "id" && key !== "teamId") entry[key] = root.settings[key]
@@ -166,6 +175,13 @@ Ui.BarWidget {
     readonly property bool busy: hostWidget ? hostWidget.busy === true : false
     readonly property color ink: bar ? bar.barForeground : Color.foreground
     readonly property bool hasGame: Scoreboard.hasGameToday(game, hostWidget ? hostWidget.now : new Date())
+    readonly property string unrankedMode: Scoreboard.unrankedMode(panel.settings)
+
+    function cycleUnrankedMode() {
+      var next = Scoreboard.nextUnrankedMode(panel.unrankedMode)
+      if (panel.hostWidget && typeof panel.hostWidget.saveSetting === "function")
+        panel.hostWidget.saveSetting("unrankedLabel", next)
+    }
 
     property string viewName: "pick"
     property var catalog: []
@@ -593,7 +609,7 @@ Ui.BarWidget {
           Item {
             id: awaySide
             width: (parent.width - Style.space(120) - Style.space(16)) / 2
-            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(16)
+            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(36)
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
 
@@ -669,6 +685,20 @@ Ui.BarWidget {
                 }
               }
             }
+
+            Text {
+              id: awayRank
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(8)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              text: Scoreboard.rankCornerText(panel.game.away.rank, panel.unrankedMode)
+              color: panel.sectionInk(panel.game.away.color)
+              opacity: panel.game.away.rank ? 1.0 : 0.45
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: true
+            }
           }
 
           Column {
@@ -693,7 +723,7 @@ Ui.BarWidget {
           Item {
             id: homeSide
             width: awaySide.width
-            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(16)
+            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(36)
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
@@ -769,6 +799,20 @@ Ui.BarWidget {
               source: panel.game.home.logo || ""
               fillMode: Image.PreserveAspectFit
               asynchronous: true
+            }
+
+            Text {
+              id: homeRank
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(8)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              text: Scoreboard.rankCornerText(panel.game.home.rank, panel.unrankedMode)
+              color: panel.sectionInk(panel.game.home.color)
+              opacity: panel.game.home.rank ? 1.0 : 0.45
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: true
             }
           }
         }
@@ -1177,6 +1221,31 @@ Ui.BarWidget {
                   font.pixelSize: Style.font.body
                   elide: Text.ElideRight
                 }
+              }
+
+              Text {
+                width: parent.width
+                text: "Unranked label"
+                color: panel.ink
+                opacity: 0.7
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              Ui.Button {
+                text: "Unranked: " + Scoreboard.unrankedLabel(panel.unrankedMode)
+                foreground: panel.ink
+                onClicked: panel.cycleUnrankedMode()
+              }
+
+              Text {
+                width: parent.width
+                text: "Tap to cycle #, RV, — and off."
+                color: panel.ink
+                opacity: 0.55
+                font.family: Style.font.family
+                font.pixelSize: Style.font.bodySmall
+                wrapMode: Text.WordWrap
               }
 
               Ui.Button {

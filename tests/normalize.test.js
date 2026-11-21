@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, normalize, scoreText, sectionFill, sectionInk, teamIdsFromSettings } = loadLibrary();
+const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, normalize, nextUnrankedMode, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, unrankedLabel, unrankedMode } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -126,6 +126,7 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
     score: 21,
     logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
     color: "#ba0c2f",
+    rank: 1,
     timeouts: 1,
   });
   assert.deepEqual(plain(state.away), {
@@ -135,8 +136,56 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
     score: 13,
     logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
     color: "#492f92",
+    rank: null,
     timeouts: 2,
   });
+});
+
+test("team ranks come from the scoreboard feed and format as #n", () => {
+  const live = normalize(load("live.json"), "194");
+  assert.equal(live.home.rank, 1);
+  assert.equal(live.away.rank, null);
+  assert.equal(rankText(live.home.rank), "#1");
+  assert.equal(rankText(live.away.rank), "");
+  assert.equal(rankText(null), "");
+  assert.equal(rankText(0), "");
+  assert.equal(rankCornerText(live.home.rank), "#1");
+  assert.equal(rankCornerText(live.away.rank), "#");
+  assert.equal(rankCornerText(null), "#");
+
+  const ranked = game({
+    id: "ranked",
+    date: "2026-11-14T17:00Z",
+    state: "in",
+    homeId: "194",
+    awayId: "77",
+  });
+  ranked.competitions[0].competitors[0].curatedRank = { current: 0 };
+  ranked.competitions[0].competitors[1].curatedRank = { current: 14 };
+  const state = normalize({ events: [ranked] }, "194");
+  assert.equal(state.home.rank, null);
+  assert.equal(state.away.rank, 14);
+  assert.equal(rankText(state.away.rank), "#14");
+});
+
+test("the unranked label is configurable and defaults to hash", () => {
+  assert.equal(unrankedMode(null), "hash");
+  assert.equal(unrankedMode({}), "hash");
+  assert.equal(unrankedMode({ unrankedLabel: "rv" }), "rv");
+  assert.equal(unrankedMode({ unrankedLabel: "nonsense" }), "hash");
+
+  assert.equal(rankCornerText(null, "hash"), "#");
+  assert.equal(rankCornerText(null, "rv"), "RV");
+  assert.equal(rankCornerText(null, "dash"), "—");
+  assert.equal(rankCornerText(null, "none"), "");
+  assert.equal(rankCornerText(3, "rv"), "#3");
+  assert.equal(unrankedLabel("hash"), "#");
+  assert.equal(unrankedLabel("none"), "nothing");
+
+  assert.equal(nextUnrankedMode("hash"), "rv");
+  assert.equal(nextUnrankedMode("rv"), "dash");
+  assert.equal(nextUnrankedMode("dash"), "none");
+  assert.equal(nextUnrankedMode("none"), "hash");
 });
 
 test("a numeric team id matches the string id on the event", () => {

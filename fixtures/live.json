@@ -27,6 +27,9 @@
             {
               "homeAway": "home",
               "score": "21",
+              "curatedRank": {
+                "current": 1
+              },
               "team": {
                 "id": "194",
                 "abbreviation": "OSU",
@@ -38,6 +41,9 @@
             {
               "homeAway": "away",
               "score": "13",
+              "curatedRank": {
+                "current": 99
+              },
               "team": {
                 "id": "77",
                 "abbreviation": "NU",

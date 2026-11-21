@@ -22,6 +22,11 @@ Ui.Panel {
   readonly property bool busy: hostWidget ? hostWidget.busy === true : false
   readonly property color ink: bar ? bar.barForeground : Color.foreground
   readonly property bool hasGame: Scoreboard.hasGameToday(game)
+  readonly property string unrankedMode: Scoreboard.unrankedMode(root.settings)
+
+  function cycleUnrankedMode() {
+    root.saveSetting("unrankedLabel", Scoreboard.nextUnrankedMode(root.unrankedMode))
+  }
 
   property string viewName: "pick"
   property var catalog: []
@@ -150,6 +155,19 @@ Ui.Panel {
     root.scheduleFailed = false
     scheduleProc.token = root.scheduleToken
     scheduleProc.running = true
+  }
+
+  function saveSetting(key, value) {
+    if (root.hostWidget && typeof root.hostWidget.saveSetting === "function") {
+      root.hostWidget.saveSetting(key, value)
+      return
+    }
+    var entry = { id: moduleName }
+    for (var item in root.settings) if (item !== "id" && item !== "teamId") entry[item] = root.settings[item]
+    entry[key] = value
+    root.settings = entry
+    if (bar && bar.shell && typeof bar.shell.updateEntryInline === "function")
+      bar.shell.updateEntryInline(moduleName, entry)
   }
 
   function clearTeams() {
@@ -349,7 +367,7 @@ Ui.Panel {
         Item {
           id: awaySide
           width: (parent.width - Style.space(120) - Style.space(16)) / 2
-          height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(16)
+          height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(36)
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
 
@@ -425,6 +443,20 @@ Ui.Panel {
               }
             }
           }
+
+          Text {
+            id: awayRank
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(8)
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(2)
+            text: Scoreboard.rankCornerText(root.game.away.rank, root.unrankedMode)
+            color: root.sectionInk(root.game.away.color)
+            opacity: root.game.away.rank ? 1.0 : 0.45
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
         }
 
         Column {
@@ -449,7 +481,7 @@ Ui.Panel {
         Item {
           id: homeSide
           width: awaySide.width
-          height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(16)
+          height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(36)
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
 
@@ -525,6 +557,20 @@ Ui.Panel {
             source: root.game.home.logo || ""
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+          }
+
+          Text {
+            id: homeRank
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(8)
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(2)
+            text: Scoreboard.rankCornerText(root.game.home.rank, root.unrankedMode)
+            color: root.sectionInk(root.game.home.color)
+            opacity: root.game.home.rank ? 1.0 : 0.45
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: true
           }
         }
       }
@@ -933,6 +979,31 @@ Ui.Panel {
                 font.pixelSize: Style.font.body
                 elide: Text.ElideRight
               }
+            }
+
+            Text {
+              width: parent.width
+              text: "Unranked label"
+              color: root.ink
+              opacity: 0.7
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+            }
+
+            Ui.Button {
+              text: "Unranked: " + Scoreboard.unrankedLabel(root.unrankedMode)
+              foreground: root.ink
+              onClicked: root.cycleUnrankedMode()
+            }
+
+            Text {
+              width: parent.width
+              text: "Tap to cycle #, RV, — and off."
+              color: root.ink
+              opacity: 0.55
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+              wrapMode: Text.WordWrap
             }
 
             Ui.Button {
