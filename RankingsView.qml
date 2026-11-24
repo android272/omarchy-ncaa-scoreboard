@@ -35,126 +35,159 @@ Column {
   }
 
   readonly property var poll: currentPoll()
+  readonly property Item headerItem: header
+  readonly property Flickable listView: rankingsList
 
   onVisibleChanged: {
     if (visible && scrollView) scrollView.contentY = 0
+    if (visible) rankingsList.contentY = 0
   }
 
-  Text {
+  onSelectedPollIdChanged: rankingsList.contentY = 0
+
+  // Everything above the list stays put while the teams scroll.
+  Column {
+    id: header
     width: parent.width
-    text: "Rankings"
-    color: root.ink
-    font.family: Style.font.family
-    font.pixelSize: Style.font.title
-    font.bold: true
-  }
+    spacing: root.spacing
 
-  Text {
-    width: parent.width
-    visible: root.poll !== null
-    text: root.poll ? root.poll.name + (root.poll.week ? " · " + root.poll.week : "") : ""
-    color: root.ink
-    opacity: 0.75
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
-    font.bold: true
-    wrapMode: Text.WordWrap
-  }
+    Text {
+      width: parent.width
+      text: "Rankings"
+      color: root.ink
+      font.family: Style.font.family
+      font.pixelSize: Style.font.title
+      font.bold: true
+    }
 
-  Text {
-    width: parent.width
-    visible: root.poll !== null && root.updatedText(root.poll ? root.poll.updated : "") !== ""
-    text: root.poll ? root.updatedText(root.poll.updated) : ""
-    color: root.ink
-    opacity: 0.6
-    font.family: Style.font.family
-    font.pixelSize: Style.font.bodySmall
-  }
+    Text {
+      width: parent.width
+      visible: root.poll !== null
+      text: root.poll ? root.poll.name + (root.poll.week ? " · " + root.poll.week : "") : ""
+      color: root.ink
+      opacity: 0.75
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      font.bold: true
+      wrapMode: Text.WordWrap
+    }
 
-  Flow {
-    width: parent.width
-    spacing: Style.space(6)
-    visible: root.polls.length > 1
+    Text {
+      width: parent.width
+      visible: root.poll !== null && root.updatedText(root.poll ? root.poll.updated : "") !== ""
+      text: root.poll ? root.updatedText(root.poll.updated) : ""
+      color: root.ink
+      opacity: 0.6
+      font.family: Style.font.family
+      font.pixelSize: Style.font.bodySmall
+    }
 
-    Repeater {
-      model: root.polls.length
+    Flow {
+      width: parent.width
+      spacing: Style.space(6)
+      visible: root.polls.length > 1
 
-      delegate: Rectangle {
-        required property int index
-        readonly property var choice: root.polls[index]
-        readonly property bool selected: choice && choice.id === root.selectedPollId
+      Repeater {
+        model: root.polls.length
 
-        width: Math.max(Style.space(56), label.implicitWidth + Style.space(20))
-        height: Style.space(28)
-        radius: Style.cornerRadius
-        color: selected ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.14) : "transparent"
-        border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, selected ? 0.5 : 0.25)
-        border.width: 1
+        delegate: Rectangle {
+          required property int index
+          readonly property var choice: root.polls[index]
+          readonly property bool selected: choice && choice.id === root.selectedPollId
 
-        Text {
-          id: label
-          anchors.centerIn: parent
-          text: choice ? choice.shortName : ""
-          color: root.ink
-          font.family: Style.font.family
-          font.pixelSize: Style.font.bodySmall
-          font.bold: selected
-        }
+          width: Math.max(Style.space(56), label.implicitWidth + Style.space(20))
+          height: Style.space(28)
+          radius: Style.cornerRadius
+          color: selected ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.14) : "transparent"
+          border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, selected ? 0.5 : 0.25)
+          border.width: 1
 
-        MouseArea {
-          anchors.fill: parent
-          onClicked: if (choice) root.pollSelected(choice.id)
+          Text {
+            id: label
+            anchors.centerIn: parent
+            text: choice ? choice.shortName : ""
+            color: root.ink
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+            font.bold: selected
+          }
+
+          MouseArea {
+            anchors.fill: parent
+            onClicked: if (choice) root.pollSelected(choice.id)
+          }
         }
       }
     }
+
+    Text {
+      width: parent.width
+      visible: root.loading && !root.polls.length
+      text: "Loading rankings…"
+      color: root.ink
+      opacity: 0.7
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+    }
+
+    Text {
+      width: parent.width
+      visible: root.failed && !root.polls.length && !root.loading
+      text: "Couldn't load the rankings."
+      color: root.ink
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      wrapMode: Text.WordWrap
+    }
+
+    Ui.Button {
+      visible: root.failed && !root.loading
+      text: "Try again"
+      foreground: root.ink
+      onClicked: root.reload()
+    }
+
+    Text {
+      width: parent.width
+      visible: !root.loading && !root.failed && root.poll !== null && !root.poll.ranks.length
+      text: "No rankings available right now."
+      color: root.ink
+      opacity: 0.7
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+      wrapMode: Text.WordWrap
+    }
   }
 
-  Text {
+  Flickable {
+    id: rankingsList
     width: parent.width
-    visible: root.loading && !root.polls.length
-    text: "Loading rankings…"
-    color: root.ink
-    opacity: 0.7
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
-  }
+    // The panel gives the rankings tab a fixed height, so fill what is left
+    // below the header instead of letting the outer scroller move the header.
+    height: root.visible && root.scrollView
+      ? Math.max(Style.space(120), root.scrollView.height - header.implicitHeight - root.spacing)
+      : Style.space(240)
+    contentWidth: width
+    contentHeight: rows.implicitHeight
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: contentHeight > height
 
-  Text {
-    width: parent.width
-    visible: root.failed && !root.polls.length && !root.loading
-    text: "Couldn't load the rankings."
-    color: root.ink
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
-    wrapMode: Text.WordWrap
-  }
+    Column {
+      id: rows
+      width: parent.width
+      spacing: root.spacing
 
-  Ui.Button {
-    visible: root.failed && !root.loading
-    text: "Try again"
-    foreground: root.ink
-    onClicked: root.reload()
-  }
+      Repeater {
+        model: root.poll ? root.poll.ranks.length : 0
 
-  Text {
-    width: parent.width
-    visible: !root.loading && !root.failed && root.poll !== null && !root.poll.ranks.length
-    text: "No rankings available right now."
-    color: root.ink
-    opacity: 0.7
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
-    wrapMode: Text.WordWrap
-  }
-
-  Repeater {
-    model: root.poll ? root.poll.ranks.length : 0
-
-    delegate: RankingRow {
-      required property int index
-      entry: root.poll.ranks[index]
-      combined: root.selectedPollId === "all" || root.selectedPollId === ""
-      ink: root.ink
+        delegate: RankingRow {
+          required property int index
+          entry: root.poll.ranks[index]
+          combined: root.selectedPollId === "all" || root.selectedPollId === ""
+          ink: root.ink
+        }
+      }
     }
   }
 }

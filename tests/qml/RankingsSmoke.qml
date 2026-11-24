@@ -9,65 +9,87 @@ Item {
   height: 600
 
   property string selected: "all"
-  property var polls: [
-    {
-      id: "all", name: "All ranked teams", shortName: "All", type: "all",
-      week: "", updated: "2026-11-18T05:46Z",
-      ranks: [
-        {
-          rank: 1, bestRank: 1, previous: null, trend: "", points: null,
-          team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
-          polls: [{ shortName: "AP Poll", rank: 1 }, { shortName: "CFP Rankings", rank: 1 }]
-        },
-        {
-          rank: 2, bestRank: 2, previous: null, trend: "", points: null,
-          team: { id: "254", abbr: "UTAH", name: "Utah Utes", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png" },
-          polls: [{ shortName: "AP Poll", rank: 2 }]
-        }
-      ]
-    },
-    {
-      id: "1", name: "AP Top 25", shortName: "AP Poll", type: "ap",
-      week: "Week 12", updated: "2026-11-16T22:19Z",
-      ranks: [
-        {
-          rank: 1, previous: 3, trend: "+2", points: 1734, firstPlaceVotes: 58,
-          team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
-          polls: [{ shortName: "AP Poll", rank: 1 }]
-        }
-      ]
-    },
-    {
-      id: "21", name: "Playoff Committee Rankings", shortName: "CFP Rankings",
-      type: "cfp", week: "Week 12", updated: "2026-11-17T08:00Z",
-      ranks: [
-        {
-          rank: 1, previous: 1, trend: "-", points: 0,
-          team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
-          polls: [{ shortName: "CFP Rankings", rank: 1 }]
-        }
-      ]
-    }
-  ]
+  property var polls: makePolls()
   property bool loading: false
   property bool failed: false
   property int pollSignals: 0
   property int reloads: 0
   property bool contentOk: false
+  property bool pinOk: false
 
-  RankingsView {
-    id: view
-    width: parent.width
-    ink: "#cacccc"
-    polls: root.polls
-    selectedPollId: root.selected
-    loading: root.loading
-    failed: root.failed
-    onPollSelected: function(id) {
-      root.selected = id
-      root.pollSignals++
+  function makePolls() {
+    var combined = [
+      {
+        rank: 1, bestRank: 1, previous: null, trend: "", points: null,
+        team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
+        polls: [{ shortName: "AP Poll", rank: 1 }, { shortName: "CFP Rankings", rank: 1 }]
+      },
+      {
+        rank: 2, bestRank: 2, previous: null, trend: "", points: null,
+        team: { id: "254", abbr: "UTAH", name: "Utah Utes", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/254.png" },
+        polls: [{ shortName: "AP Poll", rank: 2 }]
+      }
+    ]
+    for (var i = 3; i <= 18; i++) {
+      combined.push({
+        rank: i, bestRank: i, previous: null, trend: "", points: null,
+        team: { id: String(100 + i), abbr: "T" + i, name: "Team " + i, logo: "" },
+        polls: [{ shortName: "AP Poll", rank: i }]
+      })
     }
-    onReload: root.reloads++
+    return [
+      {
+        id: "all", name: "All ranked teams", shortName: "All", type: "all",
+        week: "", updated: "2026-11-18T05:46Z", ranks: combined
+      },
+      {
+        id: "1", name: "AP Top 25", shortName: "AP Poll", type: "ap",
+        week: "Week 12", updated: "2026-11-16T22:19Z",
+        ranks: [
+          {
+            rank: 1, previous: 3, trend: "+2", points: 1734, firstPlaceVotes: 58,
+            team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
+            polls: [{ shortName: "AP Poll", rank: 1 }]
+          }
+        ]
+      },
+      {
+        id: "21", name: "Playoff Committee Rankings", shortName: "CFP Rankings",
+        type: "cfp", week: "Week 12", updated: "2026-11-17T08:00Z",
+        ranks: [
+          {
+            rank: 1, previous: 1, trend: "-", points: 0,
+            team: { id: "61", abbr: "UGA", name: "Georgia Bulldogs", logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/61.png" },
+            polls: [{ shortName: "CFP Rankings", rank: 1 }]
+          }
+        ]
+      }
+    ]
+  }
+
+  Flickable {
+    id: outer
+    width: parent.width
+    height: 360
+    contentWidth: width
+    contentHeight: view.implicitHeight + 180
+    clip: true
+
+    RankingsView {
+      id: view
+      width: parent.width
+      scrollView: outer
+      ink: "#cacccc"
+      polls: root.polls
+      selectedPollId: root.selected
+      loading: root.loading
+      failed: root.failed
+      onPollSelected: function(id) {
+        root.selected = id
+        root.pollSignals++
+      }
+      onReload: root.reloads++
+    }
   }
 
   Component.onCompleted: Qt.callLater(root.run)
@@ -87,6 +109,16 @@ Item {
     return out
   }
 
+  function findText(item, value) {
+    for (var i = 0; i < item.children.length; i++) {
+      var child = item.children[i]
+      if ("text" in child && String(child.text) === value) return child
+      var found = findText(child, value)
+      if (found) return found
+    }
+    return null
+  }
+
   function has(list, value) { return list.indexOf(value) !== -1 }
 
   function run() {
@@ -97,6 +129,17 @@ Item {
       && has(all, "AP Poll #1 · CFP Rankings #1")
       && has(all, "All") && has(all, "AP Poll") && has(all, "CFP Rankings")
       && has(all, "Updated Nov 18")
+
+    // Only the team list moves: the header and the poll buttons stay put.
+    var headerY = view.headerItem.mapToItem(view, 0, 0).y
+    var row = findText(view, "Team 10")
+    var rowY = row ? row.mapToItem(view, 0, 0).y : -1
+    view.listView.contentY = 60
+    root.pinOk = view.listView.contentY > 0
+      && Math.abs(view.headerItem.mapToItem(view, 0, 0).y - headerY) < 0.01
+      && row !== null && Math.abs(row.mapToItem(view, 0, 0).y - rowY + 60) < 1
+      && outer.contentY === 0
+    view.listView.contentY = 0
 
     view.pollSelected("1")
     var ap = snapshot()
@@ -117,8 +160,8 @@ Item {
     view.reload()
 
     console.log("RankingsSmoke: rows=" + all.length + " selected=" + root.selected
-      + " reloads=" + root.reloads + " contentOk=" + root.contentOk)
-    if (root.contentOk && root.reloads === 1)
+      + " reloads=" + root.reloads + " contentOk=" + root.contentOk + " pinOk=" + root.pinOk)
+    if (root.contentOk && root.pinOk && root.reloads === 1)
       console.log("RankingsSmoke: OK")
     else
       console.log("RankingsSmoke: failed")

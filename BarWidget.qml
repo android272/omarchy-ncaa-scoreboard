@@ -845,7 +845,9 @@ Ui.BarWidget {
       focusTarget: keyCatcher
       padding: 0
       contentWidth: popup.fittedContentWidth(Style.space(440))
-      contentHeight: popup.fittedContentHeight(page.implicitHeight + Style.spacing.popupPadding * 2, Style.space(520))
+      contentHeight: popup.fittedContentHeight(
+        panel.viewName === "rankings" ? Style.space(520) : page.implicitHeight + Style.spacing.popupPadding * 2,
+        Style.space(520))
 
       Ui.PanelKeyCatcher {
         id: keyCatcher
@@ -862,7 +864,7 @@ Ui.BarWidget {
           contentHeight: page.implicitHeight
           clip: true
           boundsBehavior: Flickable.StopAtBounds
-          interactive: contentHeight > height
+          interactive: panel.viewName !== "rankings" && contentHeight > height
 
           Column {
             id: page
