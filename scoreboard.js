@@ -58,6 +58,93 @@ function openView(settings, teamIds) {
   return saved;
 }
 
+// A hidden test team. Following it skips the feed and draws a random live game
+// that the widget refreshes every 30 seconds.
+var TEST_TEAM_ID = "test";
+
+var TEST_TEAMS = [
+  { id: "194", abbr: "OSU", name: "Ohio State Buckeyes", color: "#ba0c2f" },
+  { id: "130", abbr: "MICH", name: "Michigan Wolverines", color: "#00274c" },
+  { id: "61", abbr: "UGA", name: "Georgia Bulldogs", color: "#ba0c2f" },
+  { id: "333", abbr: "ALA", name: "Alabama Crimson Tide", color: "#9e1b32" },
+  { id: "87", abbr: "ND", name: "Notre Dame Fighting Irish", color: "#0c2340" },
+  { id: "99", abbr: "LSU", name: "LSU Tigers", color: "#461d7c" },
+  { id: "251", abbr: "TEX", name: "Texas Longhorns", color: "#bf5700" },
+  { id: "201", abbr: "OU", name: "Oklahoma Sooners", color: "#841922" },
+  { id: "2483", abbr: "ORE", name: "Oregon Ducks", color: "#154733" },
+  { id: "52", abbr: "FLA", name: "Florida Gators", color: "#0021a5" },
+  { id: "158", abbr: "PSU", name: "Penn State Nittany Lions", color: "#041e42" },
+  { id: "30", abbr: "USC", name: "USC Trojans", color: "#990000" }
+];
+
+function hasTestTeam(teamIds) {
+  if (!teamIds || typeof teamIds.length !== "number") return false;
+  for (var i = 0; i < teamIds.length; i++) {
+    if (String(teamIds[i]) === TEST_TEAM_ID) return true;
+  }
+  return false;
+}
+
+function randomInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function randomPick(list) {
+  return list[randomInt(0, list.length - 1)];
+}
+
+function pad2(value) {
+  return value < 10 ? "0" + value : String(value);
+}
+
+function randomRank() {
+  return Math.random() < 0.35 ? randomInt(1, 25) : null;
+}
+
+function testSide(team, score, timeouts, rank) {
+  return {
+    id: team.id,
+    abbr: team.abbr,
+    name: team.name,
+    score: score,
+    logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/" + team.id + ".png",
+    color: team.color,
+    timeouts: timeouts,
+    rank: rank
+  };
+}
+
+function testGame(now) {
+  var when = now == null ? new Date() : new Date(now);
+  var homeTeam = randomPick(TEST_TEAMS);
+  var awayTeam = randomPick(TEST_TEAMS);
+  while (awayTeam.id === homeTeam.id) awayTeam = randomPick(TEST_TEAMS);
+
+  var period = randomInt(1, 4);
+  var quarters = ["", "1st", "2nd", "3rd", "4th"];
+  var clock = randomInt(0, 14) + ":" + pad2(randomInt(0, 59));
+  var possessionHome = Math.random() < 0.5;
+  var yardLine = randomInt(1, 99);
+
+  return {
+    teamId: TEST_TEAM_ID,
+    phase: "live",
+    stale: false,
+    eventId: "test-" + when.getTime(),
+    kickoff: when.toISOString(),
+    period: period,
+    clock: clock,
+    detail: clock + " - " + quarters[period],
+    down: randomInt(1, 4),
+    distance: randomInt(1, 15),
+    yardLine: yardLine,
+    isRedZone: possessionHome ? yardLine >= 80 : yardLine <= 20,
+    possessionTeamId: possessionHome ? homeTeam.id : awayTeam.id,
+    home: testSide(homeTeam, randomInt(0, 48), randomInt(0, 3), randomRank()),
+    away: testSide(awayTeam, randomInt(0, 48), randomInt(0, 3), randomRank())
+  };
+}
+
 function normalize(payload, teamId) {
   const ids = wantedIds(teamId);
   if (!ids.length) return emptyState("");

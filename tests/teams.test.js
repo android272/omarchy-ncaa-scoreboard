@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { filterTeams, teamsFromCatalog } = loadLibrary();
+const { filterTeams, teamById, teamsFromCatalog } = loadLibrary();
 
 const catalog = {
   sports: [{
@@ -47,4 +47,18 @@ test("search waits for two characters and prefers the start of the name", () => 
   assert.deepEqual(ohio.map((team) => team.abbr), ["OHIO", "OSU"]);
   const osu = JSON.parse(JSON.stringify(filterTeams(teams, "osu")));
   assert.deepEqual(osu.map((team) => team.id), ["194"]);
+});
+
+test("the test team is searchable before the catalog loads", () => {
+  const hits = JSON.parse(JSON.stringify(filterTeams([], "test")));
+  assert.deepEqual(hits.map((team) => team.id), ["test"]);
+  assert.equal(hits[0].name, "Test Team");
+  assert.equal(hits[0].abbr, "TEST");
+
+  const inCatalog = JSON.parse(JSON.stringify(filterTeams(teamsFromCatalog(catalog), "test")));
+  assert.deepEqual(inCatalog.map((team) => team.id), ["test"]);
+
+  assert.equal(teamById([], "test").abbr, "TEST");
+  assert.equal(teamById(catalog.sports[0].leagues[0].teams.map((row) => row.team), "194").id, "194");
+  assert.equal(teamById([], "194"), null);
 });

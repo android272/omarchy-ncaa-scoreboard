@@ -58,6 +58,7 @@ Ui.BarWidget {
   }
   readonly property string barText: vertical || !teamIds || !teamIds.length ? "" : Scoreboard.barScoreText(game, now)
   readonly property int pollMs: {
+    if (Scoreboard.hasTestTeam(root.teamIds)) return 30000
     if (!game || game.phase === "live") return 15000
     if (game.phase === "pregame" && game.kickoff) {
       var delta = Date.parse(game.kickoff) - Date.now()
@@ -78,13 +79,21 @@ Ui.BarWidget {
   readonly property real openPanelIndicatorWidth: contentRow.implicitWidth
 
   function refresh() {
-    if (!teamIds || !teamIds.length || poll.running) return
+    if (!teamIds || !teamIds.length) return
+    if (Scoreboard.hasTestTeam(teamIds)) {
+      if (poll.running) poll.running = false
+      root.busy = false
+      root.game = Scoreboard.testGame(new Date())
+      return
+    }
+    if (poll.running) return
     root.busy = true
     poll.running = true
   }
 
   function applyPayload(raw) {
     root.busy = false
+    if (Scoreboard.hasTestTeam(root.teamIds)) return
     var text = String(raw || "").trim()
     if (!text) return
     try {
@@ -203,11 +212,9 @@ Ui.BarWidget {
     property bool rankingsFailed: false
 
     readonly property var followedTeams: {
-      var byId = {}
-      for (var i = 0; i < catalog.length; i++) byId[catalog[i].id] = catalog[i]
       var out = []
       for (var j = 0; j < teamIds.length; j++) {
-        var known = byId[teamIds[j]]
+        var known = panel.teamById(panel.catalog, teamIds[j])
         out.push(known || { id: teamIds[j], abbr: teamIds[j], name: "Team " + teamIds[j], color: "", logo: "" })
       }
       return out
@@ -298,16 +305,20 @@ Ui.BarWidget {
     function ensureSchedule() {
       var id = panel.scheduleId()
       panel.scheduleTeamId = id
-      if (scheduleProc.running) {
-        if (panel.scheduleRequestedId === id) return
-        panel.scheduleToken++
-        scheduleProc.running = false
-      }
-      if (!id) {
+      if (!id || id === "test") {
+        if (scheduleProc.running) {
+          panel.scheduleToken++
+          scheduleProc.running = false
+        }
         panel.scheduleGames = []
         panel.scheduleLoading = false
         panel.scheduleFailed = false
         return
+      }
+      if (scheduleProc.running) {
+        if (panel.scheduleRequestedId === id) return
+        panel.scheduleToken++
+        scheduleProc.running = false
       }
       panel.scheduleRequestedId = id
       panel.scheduleLoading = true
@@ -433,6 +444,19 @@ Ui.BarWidget {
       return lum >= 0.62 ? "#161616" : "#ffffff"
     }
 
+    function testTeam() {
+      return { id: "test", abbr: "TEST", name: "Test Team", color: "#8e44ad", logo: "" }
+    }
+
+    function teamById(teams, id) {
+      if (id != null && String(id) === "test") return panel.testTeam()
+      var list = teams || []
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].id) === String(id)) return list[i]
+      }
+      return null
+    }
+
     function teamsFromCatalog(payload) {
       var teams = []
       var sports = payload && payload.sports
@@ -462,7 +486,14 @@ Ui.BarWidget {
       var q = String(query || "").trim().toLowerCase()
       if (q.length < 2) return []
       var hits = []
-      var list = teams || []
+      var list = []
+      var hasTest = false
+      var source = teams || []
+      for (var k = 0; k < source.length; k++) {
+        list.push(source[k])
+        if (String(source[k].id) === "test") hasTest = true
+      }
+      if (!hasTest) list.push(panel.testTeam())
       for (var i = 0; i < list.length; i++) {
         var team = list[i]
         var name = String(team.name || "").toLowerCase()

@@ -2,6 +2,35 @@
 
 var TEAMS_URL = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=1000"
 
+// A virtual team that cycles a random live game for testing. Search finds it
+// even before the real catalog loads.
+var TEST_TEAM = {
+  id: "test",
+  abbr: "TEST",
+  name: "Test Team",
+  color: "#8e44ad",
+  logo: ""
+}
+
+function testTeam() {
+  return {
+    id: TEST_TEAM.id,
+    abbr: TEST_TEAM.abbr,
+    name: TEST_TEAM.name,
+    color: TEST_TEAM.color,
+    logo: TEST_TEAM.logo
+  }
+}
+
+function teamById(teams, id) {
+  if (id != null && String(id) === TEST_TEAM.id) return testTeam()
+  var list = teams || []
+  for (var i = 0; i < list.length; i++) {
+    if (String(list[i].id) === String(id)) return list[i]
+  }
+  return null
+}
+
 function teamsFromCatalog(payload) {
   var teams = []
   var sports = payload && payload.sports
@@ -31,7 +60,14 @@ function filterTeams(teams, query) {
   var q = String(query || "").trim().toLowerCase()
   if (q.length < 2) return []
   var hits = []
-  var list = teams || []
+  var list = []
+  var hasTest = false
+  var source = teams || []
+  for (var k = 0; k < source.length; k++) {
+    list.push(source[k])
+    if (String(source[k].id) === TEST_TEAM.id) hasTest = true
+  }
+  if (!hasTest) list.push(testTeam())
   for (var i = 0; i < list.length; i++) {
     var team = list[i]
     var name = String(team.name || "").toLowerCase()

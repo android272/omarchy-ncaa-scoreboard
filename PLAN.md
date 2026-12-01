@@ -13,6 +13,7 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 6, team schedule tab: done. Scoreboard and schedule are panes of one tab bar, switchable either way. The schedule is a scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
 - Phase 7, rankings tab: done. ESPN's current polls and a combined list of ranked teams.
 - Settings tab: done. Four tabs now; the team picker and settings share one panel.
+- Test team: done. A hidden virtual team named `test` skips the feed and shows a random live game that refreshes every 30 seconds.
 
 ## Product
 
@@ -33,7 +34,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 - No game today: a short empty state, not a 0-0 board.
 - The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted; the view opens scrolled to that next game. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - The **Rankings** tab fetches ESPN's current polls once per open. It defaults to a combined list of every ranked team, ordered by poll (ESPN lists the major polls first) and then rank; each row shows the team's position in each poll. Buttons switch to a single poll's top 25, showing rank, logo, name, points, and movement (`↑`, `↓`, `NEW`, or `—`). Only the team rows scroll; the poll buttons stay pinned above the list and the update date sits in a fixed footer below it. Teams the user follows are highlighted in the rows. Fetch failures keep the last list and offer `Try again`.
-- The **Settings** tab also holds the team search and remove buttons, the unranked-label control, and a button to clear the followed teams.
+- The **Settings** tab also holds the team search and remove buttons, the unranked-label control, and a button to clear the followed teams. Searching `test` offers a hidden **Test Team**. Following it replaces the feed with a random live game: two real team identities from a fixed pool, random scores, quarter, clock, down, distance, yard line, timeouts, possession, and ranks, regenerated every 30 seconds. The test team skips the scoreboard feed and the schedule fetch, so it works without ESPN. It takes precedence when followed alongside real teams.
 - Team colors come from ESPN: `#` plus `team.color`.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
 
@@ -57,7 +58,7 @@ v1 settings:
 - `lastView` (hidden; the tab the panel reopens on: `game`, `schedule`, `rankings`, or `settings`)
 - `offDay` (enum: `hide` or `icon`, default `hide`) is still later
 
-Poll intervals stay in code. Poll every 15 seconds when the game is live, or when it is scheduled and kickoff is inside two hours. Otherwise poll every 60 seconds. A failed fetch keeps the last good state and sets `stale: true`.
+Poll intervals stay in code. Poll every 30 seconds while the test team is followed, every 15 seconds when the game is live or when it is scheduled and kickoff is inside two hours, and every 60 seconds otherwise. A failed fetch keeps the last good state and sets `stale: true`.
 
 ## Data
 

@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, lastViewFromSettings, normalize, nextUnrankedMode, openView, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, unrankedLabel, unrankedMode } = loadLibrary();
+const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, hasTestTeam, inkColor, lastViewFromSettings, normalize, nextUnrankedMode, openView, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, testGame, TEST_TEAM_ID, unrankedLabel, unrankedMode } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -201,6 +201,30 @@ test("the panel reopens on the last valid tab", () => {
   assert.equal(openView({ lastView: "schedule" }, []), "settings");
   assert.equal(openView({ lastView: "game" }, []), "settings");
   assert.equal(openView({ lastView: "settings" }, ["194"]), "settings");
+});
+
+test("the test team generates a random live game", () => {
+  const now = new Date("2026-11-21T12:00:00Z");
+  const state = testGame(now);
+  assert.equal(state.teamId, TEST_TEAM_ID);
+  assert.equal(state.phase, "live");
+  assert.equal(hasGameToday(state, now), true);
+  assert.ok(barScoreText(state, now).includes(" - "));
+  assert.ok(state.home && state.away);
+  assert.notEqual(state.home.id, state.away.id);
+  assert.ok(state.home.score >= 0 && state.home.score <= 48);
+  assert.ok(state.away.score >= 0 && state.away.score <= 48);
+  assert.ok(state.home.timeouts >= 0 && state.home.timeouts <= 3);
+  assert.ok(state.period >= 1 && state.period <= 4);
+  assert.match(state.clock, /^\d{1,2}:\d{2}$/);
+  assert.ok(state.down >= 1 && state.down <= 4);
+  assert.ok(state.distance >= 1 && state.distance <= 15);
+  assert.ok(state.yardLine >= 1 && state.yardLine <= 99);
+  assert.ok(state.possessionTeamId === state.home.id || state.possessionTeamId === state.away.id);
+
+  assert.equal(hasTestTeam(["194", "test"]), true);
+  assert.equal(hasTestTeam(["194"]), false);
+  assert.equal(hasTestTeam(null), false);
 });
 
 test("a numeric team id matches the string id on the event", () => {

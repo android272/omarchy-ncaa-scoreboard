@@ -48,11 +48,9 @@ Ui.Panel {
   property bool rankingsFailed: false
 
   readonly property var followedTeams: {
-    var byId = {}
-    for (var i = 0; i < catalog.length; i++) byId[catalog[i].id] = catalog[i]
     var out = []
     for (var j = 0; j < teamIds.length; j++) {
-      var known = byId[teamIds[j]]
+      var known = Teams.teamById(root.catalog, teamIds[j])
       out.push(known || { id: teamIds[j], abbr: teamIds[j], name: "Team " + teamIds[j], color: "", logo: "" })
     }
     return out
@@ -142,16 +140,20 @@ Ui.Panel {
   function ensureSchedule() {
     var id = root.scheduleId()
     root.scheduleTeamId = id
-    if (scheduleProc.running) {
-      if (root.scheduleRequestedId === id) return
-      root.scheduleToken++
-      scheduleProc.running = false
-    }
-    if (!id) {
+    if (!id || id === Scoreboard.TEST_TEAM_ID) {
+      if (scheduleProc.running) {
+        root.scheduleToken++
+        scheduleProc.running = false
+      }
       root.scheduleGames = []
       root.scheduleLoading = false
       root.scheduleFailed = false
       return
+    }
+    if (scheduleProc.running) {
+      if (root.scheduleRequestedId === id) return
+      root.scheduleToken++
+      scheduleProc.running = false
     }
     root.scheduleRequestedId = id
     root.scheduleLoading = true
