@@ -101,6 +101,12 @@ function randomRank() {
   return Math.random() < 0.35 ? randomInt(1, 25) : null;
 }
 
+function randomRecord() {
+  var games = randomInt(0, 12);
+  var wins = randomInt(0, games);
+  return wins + "-" + (games - wins);
+}
+
 function testSide(team, score, timeouts, rank) {
   return {
     id: team.id,
@@ -110,7 +116,8 @@ function testSide(team, score, timeouts, rank) {
     logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/" + team.id + ".png",
     color: team.color,
     timeouts: timeouts,
-    rank: rank
+    rank: rank,
+    record: randomRecord()
   };
 }
 
@@ -349,10 +356,33 @@ function teamSide(competitors, side) {
     name: team.displayName || "",
     score: toCount(row.score),
     rank: teamRank(row),
+    record: teamRecord(row),
     logo: team.logo || null,
     color: cssColor(team.color),
     timeouts: null,
   };
+}
+
+// The competitor records array repeats the overall mark with different scopes.
+function teamRecord(row) {
+  const records = row && row.records;
+  if (!Array.isArray(records)) return null;
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    if (!record) continue;
+    if (record.type === "total" || record.name === "overall" || record.abbreviation === "Game") {
+      const summary = typeof record.summary === "string" ? record.summary : "";
+      if (/^\d+-\d+(-\d+)?$/.test(summary)) return summary;
+    }
+  }
+  return null;
+}
+
+function recordText(record) {
+  if (typeof record !== "string") return "";
+  const numbers = record.match(/\d+/g);
+  if (!numbers || numbers.length < 2) return "";
+  return "(" + numbers[0] + " - " + numbers[1] + ")";
 }
 
 // ESPN uses 99 (and sometimes 0) for an unranked team.

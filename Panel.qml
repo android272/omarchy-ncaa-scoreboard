@@ -462,6 +462,20 @@ Ui.Panel {
             font.pixelSize: Style.font.body
             font.bold: true
           }
+
+          Text {
+            id: awayRecord
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(8)
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(2)
+            text: Scoreboard.recordText(root.game.away.record)
+            color: root.sectionInk(root.game.away.color)
+            opacity: 0.8
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
         }
 
         Column {
@@ -573,6 +587,20 @@ Ui.Panel {
             text: Scoreboard.rankCornerText(root.game.home.rank, root.unrankedMode)
             color: root.sectionInk(root.game.home.color)
             opacity: root.game.home.rank ? 1.0 : 0.45
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
+
+          Text {
+            id: homeRecord
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(8)
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(2)
+            text: Scoreboard.recordText(root.game.home.record)
+            color: root.sectionInk(root.game.home.color)
+            opacity: 0.8
             font.family: Style.font.family
             font.pixelSize: Style.font.body
             font.bold: true

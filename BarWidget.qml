@@ -734,6 +734,20 @@ Ui.BarWidget {
               font.pixelSize: Style.font.body
               font.bold: true
             }
+
+            Text {
+              id: awayRecord
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(8)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              text: Scoreboard.recordText(panel.game.away.record)
+              color: panel.sectionInk(panel.game.away.color)
+              opacity: 0.8
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: true
+            }
           }
 
           Column {
@@ -845,6 +859,20 @@ Ui.BarWidget {
               text: Scoreboard.rankCornerText(panel.game.home.rank, panel.unrankedMode)
               color: panel.sectionInk(panel.game.home.color)
               opacity: panel.game.home.rank ? 1.0 : 0.45
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: true
+            }
+
+            Text {
+              id: homeRecord
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(8)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              text: Scoreboard.recordText(panel.game.home.record)
+              color: panel.sectionInk(panel.game.home.color)
+              opacity: 0.8
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true

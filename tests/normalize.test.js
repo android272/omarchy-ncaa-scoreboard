@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, hasTestTeam, inkColor, lastViewFromSettings, normalize, nextUnrankedMode, openView, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, testGame, TEST_TEAM_ID, unrankedLabel, unrankedMode } = loadLibrary();
+const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, hasTestTeam, inkColor, lastViewFromSettings, normalize, nextUnrankedMode, openView, rankCornerText, rankText, recordText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, testGame, TEST_TEAM_ID, unrankedLabel, unrankedMode } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -127,6 +127,7 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
     logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
     color: "#ba0c2f",
     rank: 1,
+    record: "9-1",
     timeouts: 1,
   });
   assert.deepEqual(plain(state.away), {
@@ -137,6 +138,7 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
     logo: "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
     color: "#492f92",
     rank: null,
+    record: "6-4",
     timeouts: 2,
   });
 });
@@ -166,6 +168,25 @@ test("team ranks come from the scoreboard feed and format as #n", () => {
   assert.equal(state.home.rank, null);
   assert.equal(state.away.rank, 14);
   assert.equal(rankText(state.away.rank), "#14");
+});
+
+test("the overall record appears as a parenthesized wins-losses mark", () => {
+  const live = normalize(load("live.json"), "194");
+  assert.equal(live.home.record, "9-1");
+  assert.equal(live.away.record, "6-4");
+  assert.equal(recordText(live.away.record), "(6 - 4)");
+  assert.equal(recordText(null), "");
+  assert.equal(recordText(""), "");
+
+  const missing = normalize({ events: [game({
+    id: "missing-record",
+    date: "2026-11-14T17:00Z",
+    state: "in",
+    homeId: "194",
+    awayId: "77",
+  })] }, "194");
+  assert.equal(missing.away.record, null);
+  assert.equal(recordText(missing.away.record), "");
 });
 
 test("the unranked label is configurable and defaults to hash", () => {
@@ -214,6 +235,9 @@ test("the test team generates a random live game", () => {
   assert.notEqual(state.home.id, state.away.id);
   assert.ok(state.home.score >= 0 && state.home.score <= 48);
   assert.ok(state.away.score >= 0 && state.away.score <= 48);
+  assert.match(state.home.record, /^\d+-\d+$/);
+  assert.match(state.away.record, /^\d+-\d+$/);
+  assert.match(recordText(state.away.record), /^\(\d+ - \d+\)$/);
   assert.ok(state.home.timeouts >= 0 && state.home.timeouts <= 3);
   assert.ok(state.period >= 1 && state.period <= 4);
   assert.match(state.clock, /^\d{1,2}:\d{2}$/);

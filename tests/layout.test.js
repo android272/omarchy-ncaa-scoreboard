@@ -18,7 +18,7 @@ function depths(file) {
   let depth = 0;
   for (const line of source.split("\n")) {
     depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
-    const id = line.match(/^\s*id:\s*(awaySide|homeSide|awayStack|homeStack|awayRank|homeRank)\s*$/);
+    const id = line.match(/^\s*id:\s*(awaySide|homeSide|awayStack|homeStack|awayRank|homeRank|awayRecord|homeRecord)\s*$/);
     if (id) found[id[1]] = depth;
   }
   return found;
@@ -29,6 +29,8 @@ for (const file of ["BarWidget.qml", "Panel.qml"]) {
     const d = depths(file);
     assert.equal(d.awayRank, d.awayStack, "away rank must be a sibling of awayStack");
     assert.equal(d.homeRank, d.homeStack, "home rank must be a sibling of homeStack");
+    assert.equal(d.awayRecord, d.awayStack, "away record must be a sibling of awayStack");
+    assert.equal(d.homeRecord, d.homeStack, "home record must be a sibling of homeStack");
     assert.equal(d.awayStack, d.awaySide + 1, "awayStack belongs to awaySide");
     assert.equal(d.homeStack, d.homeSide + 1, "homeStack belongs to homeSide");
   });

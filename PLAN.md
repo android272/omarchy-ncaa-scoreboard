@@ -30,7 +30,7 @@ This file is the working plan. Each session does one phase. The next phase start
 The scoreboard is the widget's popout panel, the same shape as the weather and lunar sabbath widgets. It is anchored to the bar pill and exposes `open`, `close`, and `toggle` on the bar widget.
 
 - Until a team is saved, the panel opens on **Settings**, where you pick teams to follow. Search needs two characters.
-- `ViewTabs.qml` offers **Scoreboard**, **Schedule**, **Rankings**, and **Settings** pinned at the top of the panel, outside the `Flickable`, so they stay visible while any view scrolls. Every view stays reachable; none is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts. Pregame shows the kickoff. Final shows the word Final.
+- `ViewTabs.qml` offers **Scoreboard**, **Schedule**, **Rankings**, and **Settings** pinned at the top of the panel, outside the `Flickable`, so they stay visible while any view scrolls. Every view stays reachable; none is a one-way button. Today's game is the scoreboard. The away side is painted in that team's color, with the logo left of the score and timeouts. Its overall record sits in the box's top right corner as `(9 - 1)`. The clock stays in the middle, uncolored. The home side is painted in that team's color, with the logo right of the score and timeouts; its overall record sits in the top left corner. Pregame shows the kickoff. Final shows the word Final.
 - No game today: a short empty state, not a 0-0 board.
 - The **Schedule** tab is a scroll view of the season: results with `W`/`L` scores, then upcoming games with the next one highlighted; the view opens scrolled to that next game. Each row shows both teams' logos (ESPN `team.logos[].href` with `default` rel), kickoff date and local time, the opponent with `vs`/`at`, the venue, and `curatedRank` as `#n` for ranked teams (unranked shows no number). The team selector uses the same logos. Bye weeks are synthesized from gaps in `week.number` and shown as `BYE WEEK` rows in their timeline position, dated to that Saturday in the date column. When several teams are followed, a team selector chooses whose schedule is loaded. Fetch failures offer a retry.
 - The **Rankings** tab fetches ESPN's current polls once per open. It defaults to a combined list of every ranked team, ordered by poll (ESPN lists the major polls first) and then rank; each row shows the team's position in each poll. Buttons switch to a single poll's top 25, showing rank, logo, name, points, and movement (`↑`, `↓`, `NEW`, or `—`). Only the team rows scroll; the poll buttons stay pinned above the list and the update date sits in a fixed footer below it. Teams the user follows are highlighted in the rows. Fetch failures keep the last list and offer `Try again`.
@@ -83,7 +83,7 @@ Fields the normalizer reads:
 - Event: `id`, `date`, `shortName`, `name`
 - `competitions[0].status`: `displayClock`, `period`, `type.state` (`pre`, `in`, or `post`), `type.shortDetail`
 - `competitions[0].situation`: `down`, `distance`, `yardLine`, `isRedZone`, `homeTimeouts`, `awayTimeouts`, and `possession` when a down is active
-- Each competitor: `homeAway`, `score`, `team.id`, `team.abbreviation`, `team.displayName`, `team.logo`, `team.color`
+- Each competitor: `homeAway`, `score`, `records[]` (the `total`/`overall` entry's `summary` is the W-L mark), `team.id`, `team.abbreviation`, `team.displayName`, `team.logo`, `team.color`
 
 `down` and `distance` are `-1` between plays and right after a score. Timeouts live on `situation`, not on the competitor.
 
@@ -121,6 +121,7 @@ Normalized state the widget and panel both consume:
     "score": 21,
     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png",
     "color": "#ba0c2f",
+    "record": "9-1",
     "timeouts": 1
   },
   "away": {
@@ -130,6 +131,7 @@ Normalized state the widget and panel both consume:
     "score": 13,
     "logo": "https://a.espncdn.com/i/teamlogos/ncaa/500/77.png",
     "color": "#492f92",
+    "record": "6-4",
     "timeouts": 2
   }
 }

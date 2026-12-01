@@ -27,6 +27,14 @@
             {
               "homeAway": "home",
               "score": "21",
+              "records": [
+                {
+                  "name": "overall",
+                  "abbreviation": "Game",
+                  "type": "total",
+                  "summary": "9-1"
+                }
+              ],
               "curatedRank": {
                 "current": 1
               },
@@ -41,6 +49,14 @@
             {
               "homeAway": "away",
               "score": "13",
+              "records": [
+                {
+                  "name": "overall",
+                  "abbreviation": "Game",
+                  "type": "total",
+                  "summary": "6-4"
+                }
+              ],
               "curatedRank": {
                 "current": 99
               },
