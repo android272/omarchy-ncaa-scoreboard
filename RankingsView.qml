@@ -35,8 +35,10 @@ Column {
   }
 
   readonly property var poll: currentPoll()
+  readonly property string updatedLabel: root.poll ? updatedText(root.poll.updated) : ""
   readonly property Item headerItem: header
   readonly property Flickable listView: rankingsList
+  readonly property Item footerItem: footer
 
   onVisibleChanged: {
     if (visible && scrollView) scrollView.contentY = 0
@@ -45,42 +47,11 @@ Column {
 
   onSelectedPollIdChanged: rankingsList.contentY = 0
 
-  // Everything above the list stays put while the teams scroll.
+  // The poll buttons and status stay put while the teams scroll.
   Column {
     id: header
     width: parent.width
     spacing: root.spacing
-
-    Text {
-      width: parent.width
-      text: "Rankings"
-      color: root.ink
-      font.family: Style.font.family
-      font.pixelSize: Style.font.title
-      font.bold: true
-    }
-
-    Text {
-      width: parent.width
-      visible: root.poll !== null
-      text: root.poll ? root.poll.name + (root.poll.week ? " · " + root.poll.week : "") : ""
-      color: root.ink
-      opacity: 0.75
-      font.family: Style.font.family
-      font.pixelSize: Style.font.body
-      font.bold: true
-      wrapMode: Text.WordWrap
-    }
-
-    Text {
-      width: parent.width
-      visible: root.poll !== null && root.updatedText(root.poll ? root.poll.updated : "") !== ""
-      text: root.poll ? root.updatedText(root.poll.updated) : ""
-      color: root.ink
-      opacity: 0.6
-      font.family: Style.font.family
-      font.pixelSize: Style.font.bodySmall
-    }
 
     Flow {
       width: parent.width
@@ -163,9 +134,11 @@ Column {
     id: rankingsList
     width: parent.width
     // The panel gives the rankings tab a fixed height, so fill what is left
-    // below the header instead of letting the outer scroller move the header.
+    // between the header and the footer instead of letting the outer scroller
+    // move them.
     height: root.visible && root.scrollView
-      ? Math.max(Style.space(120), root.scrollView.height - header.implicitHeight - root.spacing)
+      ? Math.max(Style.space(120), root.scrollView.height - header.implicitHeight - root.spacing
+        - (footer.visible ? footer.implicitHeight + root.spacing : 0))
       : Style.space(240)
     contentWidth: width
     contentHeight: rows.implicitHeight
@@ -189,5 +162,17 @@ Column {
         }
       }
     }
+  }
+
+  Text {
+    id: footer
+    width: parent.width
+    horizontalAlignment: Text.AlignHCenter
+    visible: root.updatedLabel !== ""
+    text: root.updatedLabel
+    color: root.ink
+    opacity: 0.6
+    font.family: Style.font.family
+    font.pixelSize: Style.font.bodySmall
   }
 }

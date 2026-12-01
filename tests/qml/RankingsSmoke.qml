@@ -124,19 +124,22 @@ Item {
   function run() {
     var all = snapshot()
     root.contentOk = view.implicitHeight > 0
-      && has(all, "Rankings") && has(all, "All ranked teams")
+      && !has(all, "Rankings") && !has(all, "All ranked teams")
       && has(all, "#1") && has(all, "Georgia Bulldogs")
       && has(all, "AP Poll #1 · CFP Rankings #1")
       && has(all, "All") && has(all, "AP Poll") && has(all, "CFP Rankings")
       && has(all, "Updated Nov 18")
 
-    // Only the team list moves: the header and the poll buttons stay put.
+    // Only the team list moves: the buttons and the footer stay put.
     var headerY = view.headerItem.mapToItem(view, 0, 0).y
+    var footerY = view.footerItem.mapToItem(view, 0, 0).y
     var row = findText(view, "Team 10")
     var rowY = row ? row.mapToItem(view, 0, 0).y : -1
     view.listView.contentY = 60
     root.pinOk = view.listView.contentY > 0
       && Math.abs(view.headerItem.mapToItem(view, 0, 0).y - headerY) < 0.01
+      && Math.abs(view.footerItem.mapToItem(view, 0, 0).y - footerY) < 0.01
+      && footerY >= view.listView.mapToItem(view, 0, 0).y + view.listView.height
       && row !== null && Math.abs(row.mapToItem(view, 0, 0).y - rowY + 60) < 1
       && outer.contentY === 0
     view.listView.contentY = 0
@@ -144,7 +147,7 @@ Item {
     view.pollSelected("1")
     var ap = snapshot()
     root.contentOk = root.contentOk && root.pollSignals === 1
-      && has(ap, "AP Top 25 · Week 12") && has(ap, "UGA · 1734 pts") && has(ap, "↑2")
+      && has(ap, "Updated Nov 16") && has(ap, "UGA · 1734 pts") && has(ap, "↑2")
       && !has(ap, "AP Poll #1 · CFP Rankings #1")
 
     root.polls = []
