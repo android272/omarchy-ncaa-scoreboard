@@ -951,6 +951,7 @@ Ui.Panel {
             scrollView: scroller
             ink: root.ink
             polls: root.rankings
+            teamIds: root.teamIds
             selectedPollId: root.rankingsPollId
             loading: root.rankingsLoading
             failed: root.rankingsFailed

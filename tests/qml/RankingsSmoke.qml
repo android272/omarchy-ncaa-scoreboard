@@ -9,6 +9,7 @@ Item {
   height: 600
 
   property string selected: "all"
+  property var teamIds: ["61"]
   property var polls: makePolls()
   property bool loading: false
   property bool failed: false
@@ -81,6 +82,7 @@ Item {
       scrollView: outer
       ink: "#cacccc"
       polls: root.polls
+      teamIds: root.teamIds
       selectedPollId: root.selected
       loading: root.loading
       failed: root.failed
@@ -119,6 +121,17 @@ Item {
     return null
   }
 
+  function findRow(item, teamId) {
+    for (var i = 0; i < item.children.length; i++) {
+      var child = item.children[i]
+      if ("entry" in child && child.entry && child.entry.team
+          && String(child.entry.team.id) === teamId) return child
+      var found = findRow(child, teamId)
+      if (found) return found
+    }
+    return null
+  }
+
   function has(list, value) { return list.indexOf(value) !== -1 }
 
   function run() {
@@ -129,6 +142,12 @@ Item {
       && has(all, "AP Poll #1 · CFP Rankings #1")
       && has(all, "All") && has(all, "AP Poll") && has(all, "CFP Rankings")
       && has(all, "Updated Nov 18")
+
+    var followedRow = findRow(view, "61")
+    var otherRow = findRow(view, "254")
+    root.contentOk = root.contentOk
+      && followedRow !== null && followedRow.followed === true
+      && otherRow !== null && otherRow.followed === false
 
     // Only the team list moves: the buttons and the footer stay put.
     var headerY = view.headerItem.mapToItem(view, 0, 0).y

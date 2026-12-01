@@ -10,6 +10,7 @@ Column {
   property color ink: "#cacccc"
   property Flickable scrollView: null
   property var polls: []
+  property var teamIds: []
   property string selectedPollId: ""
   property bool loading: false
   property bool failed: false
@@ -32,6 +33,16 @@ Column {
     var when = new Date(iso)
     if (isNaN(when.getTime())) return ""
     return "Updated " + Qt.formatDateTime(when, "MMM d")
+  }
+
+  function isFollowed(entry) {
+    if (!entry || !entry.team || entry.team.id == null) return false
+    var id = String(entry.team.id)
+    var ids = root.teamIds || []
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i]) === id) return true
+    }
+    return false
   }
 
   readonly property var poll: currentPoll()
@@ -158,6 +169,7 @@ Column {
           required property int index
           entry: root.poll.ranks[index]
           combined: root.selectedPollId === "all" || root.selectedPollId === ""
+          followed: root.isFollowed(entry)
           ink: root.ink
         }
       }

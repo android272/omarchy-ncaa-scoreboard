@@ -9,11 +9,14 @@ Rectangle {
   property var entry: null
   property color ink: "#cacccc"
   property bool combined: false
+  property bool followed: false
 
   width: parent ? parent.width : 0
   height: row.implicitHeight + Style.space(12)
   radius: Style.cornerRadius
-  color: "transparent"
+  color: root.followed ? Qt.rgba(ink.r, ink.g, ink.b, 0.08) : "transparent"
+  border.color: root.followed ? Qt.rgba(ink.r, ink.g, ink.b, 0.22) : "transparent"
+  border.width: root.followed ? 1 : 0
 
   function detailText() {
     if (!root.entry) return ""

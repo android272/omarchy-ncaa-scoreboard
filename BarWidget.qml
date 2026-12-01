@@ -1194,6 +1194,7 @@ Ui.BarWidget {
               scrollView: scroller
               ink: panel.ink
               polls: panel.rankings
+              teamIds: panel.teamIds
               selectedPollId: panel.rankingsPollId
               loading: panel.rankingsLoading
               failed: panel.rankingsFailed
