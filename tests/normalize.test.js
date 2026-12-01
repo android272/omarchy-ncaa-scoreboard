@@ -17,7 +17,7 @@ function loadLibrary() {
   return context;
 }
 
-const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, normalize, nextUnrankedMode, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, unrankedLabel, unrankedMode } = loadLibrary();
+const { barScoreText, downLabel, fieldSpot, gameIsToday, hasGameToday, inkColor, lastViewFromSettings, normalize, nextUnrankedMode, openView, rankCornerText, rankText, scoreText, sectionFill, sectionInk, teamIdsFromSettings, unrankedLabel, unrankedMode } = loadLibrary();
 
 function plain(value) {
   return JSON.parse(JSON.stringify(value));
@@ -186,6 +186,21 @@ test("the unranked label is configurable and defaults to hash", () => {
   assert.equal(nextUnrankedMode("rv"), "dash");
   assert.equal(nextUnrankedMode("dash"), "none");
   assert.equal(nextUnrankedMode("none"), "hash");
+});
+
+test("the panel reopens on the last valid tab", () => {
+  assert.equal(lastViewFromSettings(null), "");
+  assert.equal(lastViewFromSettings({}), "");
+  assert.equal(lastViewFromSettings({ lastView: "rankings" }), "rankings");
+  assert.equal(lastViewFromSettings({ lastView: "nonsense" }), "");
+
+  assert.equal(openView({}, ["194"]), "game");
+  assert.equal(openView({}, []), "settings");
+  assert.equal(openView({ lastView: "rankings" }, ["194"]), "rankings");
+  assert.equal(openView({ lastView: "rankings" }, []), "rankings");
+  assert.equal(openView({ lastView: "schedule" }, []), "settings");
+  assert.equal(openView({ lastView: "game" }, []), "settings");
+  assert.equal(openView({ lastView: "settings" }, ["194"]), "settings");
 });
 
 test("a numeric team id matches the string id on the event", () => {

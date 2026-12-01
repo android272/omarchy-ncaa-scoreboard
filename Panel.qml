@@ -64,8 +64,10 @@ Ui.Panel {
   }
 
   function open() {
-    root.viewName = root.teamIds.length ? "game" : "settings"
+    root.viewName = Scoreboard.openView(root.settings, root.teamIds)
     root.ensureCatalog()
+    if (root.viewName === "schedule") root.ensureSchedule()
+    if (root.viewName === "rankings") root.ensureRankings()
     root.controller.show()
     if (root.hostWidget && root.hostWidget.refresh) root.hostWidget.refresh()
     Qt.callLater(function() {
@@ -74,7 +76,13 @@ Ui.Panel {
   }
 
   function close() {
+    root.saveLastView()
     root.controller.hide()
+  }
+
+  function saveLastView() {
+    if (Scoreboard.lastViewFromSettings(root.settings) === root.viewName) return
+    root.saveSetting("lastView", root.viewName)
   }
 
   function toggle() {

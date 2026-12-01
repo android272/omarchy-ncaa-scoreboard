@@ -54,6 +54,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 v1 settings:
 
 - `teamIds` (list of ESPN team ids, empty until the panel saves a choice)
+- `lastView` (hidden; the tab the panel reopens on: `game`, `schedule`, `rankings`, or `settings`)
 - `offDay` (enum: `hide` or `icon`, default `hide`) is still later
 
 Poll intervals stay in code. Poll every 15 seconds when the game is live, or when it is scheduled and kickoff is inside two hours. Otherwise poll every 60 seconds. A failed fetch keeps the last good state and sets `stale: true`.

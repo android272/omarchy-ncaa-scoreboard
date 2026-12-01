@@ -38,6 +38,26 @@ function teamIdsFromSettings(settings) {
   return ids;
 }
 
+// The panel reopens on the last tab the user was on. This is a hidden setting:
+// it lives in the bar entry but is not exposed in the Settings tab.
+var VIEW_NAMES = ["game", "schedule", "rankings", "settings"];
+
+function lastViewFromSettings(settings) {
+  var value = settings && settings.lastView;
+  for (var i = 0; i < VIEW_NAMES.length; i++) {
+    if (VIEW_NAMES[i] === value) return value;
+  }
+  return "";
+}
+
+function openView(settings, teamIds) {
+  var hasTeams = !!(teamIds && typeof teamIds.length === "number" && teamIds.length > 0);
+  var saved = lastViewFromSettings(settings);
+  if (!saved) return hasTeams ? "game" : "settings";
+  if (!hasTeams && saved !== "rankings" && saved !== "settings") return "settings";
+  return saved;
+}
+
 function normalize(payload, teamId) {
   const ids = wantedIds(teamId);
   if (!ids.length) return emptyState("");

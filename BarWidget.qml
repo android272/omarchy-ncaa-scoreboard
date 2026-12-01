@@ -219,8 +219,10 @@ Ui.BarWidget {
     }
 
     function open() {
-      panel.viewName = panel.teamIds.length ? "game" : "settings"
+      panel.viewName = Scoreboard.openView(panel.settings, panel.teamIds)
       panel.ensureCatalog()
+      if (panel.viewName === "schedule") panel.ensureSchedule()
+      if (panel.viewName === "rankings") panel.ensureRankings()
       panel.controller.show()
       if (panel.hostWidget && panel.hostWidget.refresh) panel.hostWidget.refresh()
       Qt.callLater(function() {
@@ -229,7 +231,14 @@ Ui.BarWidget {
     }
 
     function close() {
+      panel.saveLastView()
       panel.controller.hide()
+    }
+
+    function saveLastView() {
+      if (Scoreboard.lastViewFromSettings(panel.settings) === panel.viewName) return
+      if (panel.hostWidget && typeof panel.hostWidget.saveSetting === "function")
+        panel.hostWidget.saveSetting("lastView", panel.viewName)
     }
 
     function toggle() {
