@@ -382,16 +382,13 @@ Ui.Panel {
             color: root.sectionFill(root.game.away.color)
           }
 
-          Image {
+          LogoBadge {
             id: awayLogo
             anchors.left: parent.left
             anchors.leftMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(48)
-            height: Style.space(48)
             source: root.game.away.logo || ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
           }
 
           Column {
@@ -566,16 +563,13 @@ Ui.Panel {
             }
           }
 
-          Image {
+          LogoBadge {
             id: homeLogo
             anchors.right: parent.right
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(48)
-            height: Style.space(48)
             source: root.game.home.logo || ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
           }
 
           Text {
@@ -826,17 +820,13 @@ Ui.Panel {
                 radius: Style.cornerRadius
                 color: rowMouse.containsMouse ? Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.08) : "transparent"
 
-                Image {
+                LogoBadge {
                   id: logo
                   anchors.left: parent.left
                   anchors.leftMargin: Style.space(6)
                   anchors.verticalCenter: parent.verticalCenter
                   width: Style.space(22)
-                  height: Style.space(22)
                   source: team && team.logo ? team.logo : ""
-                  fillMode: Image.PreserveAspectFit
-                  asynchronous: true
-                  visible: team && team.logo !== ""
                 }
 
                 Text {

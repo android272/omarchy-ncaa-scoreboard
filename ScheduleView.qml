@@ -95,13 +95,9 @@ Column {
           anchors.centerIn: parent
           spacing: Style.space(4)
 
-          Image {
+          LogoBadge {
             width: Style.space(16)
-            height: width
             source: team ? team.logo : ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            smooth: true
             anchors.verticalCenter: parent.verticalCenter
           }
 

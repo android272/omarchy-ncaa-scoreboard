@@ -77,24 +77,10 @@ Rectangle {
         width: parent.width
         spacing: Style.space(4)
 
-        Image {
+        LogoBadge {
           width: Style.space(22)
-          height: width
           source: root.game && root.game.team ? root.game.team.logo : ""
-          fillMode: Image.PreserveAspectFit
-          asynchronous: true
-          smooth: true
           anchors.verticalCenter: parent.verticalCenter
-
-          Rectangle {
-            anchors.fill: parent
-            anchors.margins: Style.space(2)
-            radius: width / 2
-            color: "transparent"
-            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
-            border.width: 1
-            visible: parent.status !== Image.Ready
-          }
         }
 
         Text {
@@ -124,24 +110,10 @@ Rectangle {
           anchors.verticalCenter: parent.verticalCenter
         }
 
-        Image {
+        LogoBadge {
           width: Style.space(22)
-          height: width
           source: root.game && root.game.opponent ? root.game.opponent.logo : ""
-          fillMode: Image.PreserveAspectFit
-          asynchronous: true
-          smooth: true
           anchors.verticalCenter: parent.verticalCenter
-
-          Rectangle {
-            anchors.fill: parent
-            anchors.margins: Style.space(2)
-            radius: width / 2
-            color: "transparent"
-            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
-            border.width: 1
-            visible: parent.status !== Image.Ready
-          }
         }
       }
 
@@ -150,24 +122,10 @@ Rectangle {
         width: parent.width
         spacing: Style.space(6)
 
-        Image {
+        LogoBadge {
           width: Style.space(22)
-          height: width
           source: root.isBye && root.game.team ? root.game.team.logo : ""
-          fillMode: Image.PreserveAspectFit
-          asynchronous: true
-          smooth: true
           anchors.verticalCenter: parent.verticalCenter
-
-          Rectangle {
-            anchors.fill: parent
-            anchors.margins: Style.space(2)
-            radius: width / 2
-            color: "transparent"
-            border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
-            border.width: 1
-            visible: parent.status !== Image.Ready
-          }
         }
 
         Text {

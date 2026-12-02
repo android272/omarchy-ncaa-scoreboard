@@ -43,14 +43,10 @@ Rectangle {
       font.bold: true
     }
 
-    Image {
+    LogoBadge {
       width: Style.space(22)
-      height: width
       anchors.verticalCenter: parent.verticalCenter
       source: root.entry && root.entry.team ? root.entry.team.logo : ""
-      fillMode: Image.PreserveAspectFit
-      asynchronous: true
-      smooth: true
     }
 
     Column {

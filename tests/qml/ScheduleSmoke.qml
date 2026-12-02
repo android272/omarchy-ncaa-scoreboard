@@ -77,7 +77,10 @@ Item {
     for (var i = 0; i < item.children.length; i++) {
       var child = item.children[i]
       if (!child.visible) continue
-      if ("source" in child && String(child.source).length) sources.push(String(child.source))
+      // LogoBadge is a wrapper with its own source and an inner Image. Count
+      // only the leaf image so each logo is counted once.
+      if ("source" in child && String(child.source).length && child.children.length === 0)
+        sources.push(String(child.source))
       if ("text" in child) texts.push(String(child.text))
       collect(child, sources, texts)
     }

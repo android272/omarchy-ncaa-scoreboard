@@ -36,6 +36,7 @@ The scoreboard is the widget's popout panel, the same shape as the weather and l
 - The **Rankings** tab fetches ESPN's current polls once per open. It defaults to a combined list of every ranked team, ordered by poll (ESPN lists the major polls first) and then rank; each row shows the team's position in each poll. Buttons switch to a single poll's top 25, showing rank, logo, name, points, and movement (`↑`, `↓`, `NEW`, or `—`). Only the team rows scroll; the poll buttons stay pinned above the list and the update date sits in a fixed footer below it. Teams the user follows are highlighted in the rows. Fetch failures keep the last list and offer `Try again`.
 - The **Settings** tab also holds the team search and remove buttons, the unranked-label control, and a button to clear the followed teams. Searching `test` offers a hidden **Test Team**. Following it replaces the feed with a random live game: two real team identities from a fixed pool, random scores, quarter, clock, down, distance, yard line, timeouts, possession, and ranks, regenerated every 30 seconds. The test team skips the scoreboard feed and the schedule fetch, so it works without ESPN. It takes precedence when followed alongside real teams.
 - Team colors come from ESPN: `#` plus `team.color`.
+- Team logos sit on a neutral light badge across the scoreboard, schedule, rankings, and team pickers. The badge keeps black and team-colored marks visible on team-color boxes and on the dark theme.
 - The field graphic is Phase 4. It waits on the yard-line note from Phase 1.
 
 ## Decisions
@@ -168,6 +169,7 @@ BarWidget.qml     Phase 2, inline panel + schedule and rankings tabs
 Panel.qml         Phase 3, standalone panel + schedule and rankings tabs
 Field.qml         Phase 4
 Football.qml      theme-colored off-day icon
+LogoBadge.qml     neutral plate behind every team logo
 ScheduleView.qml  Phase 6 scroll view
 ScheduleRow.qml   Phase 6 game row
 RankingsView.qml  Phase 7 poll view and selector

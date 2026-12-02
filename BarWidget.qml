@@ -654,16 +654,13 @@ Ui.BarWidget {
               color: panel.sectionFill(panel.game.away.color)
             }
 
-            Image {
+            LogoBadge {
               id: awayLogo
               anchors.left: parent.left
               anchors.leftMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               width: Style.space(48)
-              height: Style.space(48)
               source: panel.game.away.logo || ""
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
             }
 
             Column {
@@ -838,16 +835,13 @@ Ui.BarWidget {
               }
             }
 
-            Image {
+            LogoBadge {
               id: homeLogo
               anchors.right: parent.right
               anchors.rightMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               width: Style.space(48)
-              height: Style.space(48)
               source: panel.game.home.logo || ""
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
             }
 
             Text {
@@ -1098,17 +1092,13 @@ Ui.BarWidget {
                   radius: Style.cornerRadius
                   color: rowMouse.containsMouse ? Qt.rgba(panel.ink.r, panel.ink.g, panel.ink.b, 0.08) : "transparent"
 
-                  Image {
+                  LogoBadge {
                     id: logo
                     anchors.left: parent.left
                     anchors.leftMargin: Style.space(6)
                     anchors.verticalCenter: parent.verticalCenter
                     width: Style.space(22)
-                    height: Style.space(22)
                     source: team && team.logo ? team.logo : ""
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    visible: team && team.logo !== ""
                   }
 
                   Text {
