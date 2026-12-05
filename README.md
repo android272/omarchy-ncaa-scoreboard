@@ -1,13 +1,93 @@
 # NCAA Scoreboard
 
-The bar shows a flat, theme-colored football. Once today's game starts, it adds the score as away-home, for example `13 - 21`. On an off day, such as Wednesday, it stays just the football even when the feed offers an upcoming or finished game. Click the football to choose teams.
+An [Omarchy](https://omarchy.org/) bar widget for college football. It shows a theme-colored football, adds today's score once a game starts, and opens a panel with the live scoreboard, season schedule, national rankings, and team settings.
 
-The panel has **Scoreboard**, **Schedule**, **Rankings**, and **Settings** tabs you can switch between in either direction. They stay pinned at the top while the views scroll, and the panel reopens on the tab you last used. For a quick look at the panel without waiting for a real game, search for `test` in **Settings** and follow **Test Team**: the scoreboard draws a random live game and changes the teams, score, clock, and situation every 30 seconds. This hidden team never calls the scoreboard feed, so it works offline; its Schedule tab stays empty. The **Schedule** tab is a scroll view of this season's games. It groups results (with `W`/`L` scores) above upcoming games, highlights the next one, and opens already scrolled to that next game. It shows both teams' logos, kickoff dates/times, opponents, venues, and ESPN's `curatedRank` as `#1`–`#25`; unranked teams get no number. The team selector uses the same logos. Bye weeks are kept as `BYE WEEK` rows too, with the Saturday date in the date column so a week with no game is not silently dropped and you can plan the weekend. If more than one team is followed, a row of team buttons picks whose schedule to show. The **Rankings** tab fetches ESPN's current polls (CFP, AP, Coaches, FCS, and the two AFCA division polls). It opens on a combined list of every ranked team with its position in each poll, and buttons switch to any single poll's top 25 with logo, rank, points, and movement. The selector buttons stay visible while only the team list scrolls, and the update date sits in a fixed footer below it. Teams you follow are highlighted in the list. In the scoreboard, a ranked team shows `#n` in the top corner of its box, and each team's overall record sits in the outer top corner — top right for the left team, top left for the right team — as `(9 - 1)`. Team logos sit on a neutral badge so black, white, red, and other team-colored marks stay readable on the team-color boxes and on dark lists. The **Settings** tab combines the team picker (search, follow, remove) with an `Unranked:` button that cycles what an unranked team shows there: `#` (the default, faint), `RV`, `—`, or nothing. It can also clear the followed teams. Later phases are in [PLAN.md](PLAN.md).
+## Features
+
+### Bar
+
+- Shows a flat football on days without a game.
+- Once a followed team's game starts today, adds the score as `away - home`, for example `13 - 21`.
+- Click the football to open the panel; middle-click refreshes.
+- The tooltip names the followed teams.
+
+### Scoreboard
+
+- Shows both teams' logos, abbreviations, scores, timeouts, and overall win-loss records.
+- Ranked teams show `#n` in the top corner of their box.
+- Records use `(9 - 1)` formatting: left team in the top-right corner, right team in the top-left corner.
+- Live games show period, clock, down, distance, yard line, and possession.
+- Team logos sit on a neutral badge so black, white, red, and other team-colored marks stay readable on team-color boxes and dark lists.
+
+### Schedule
+
+- Lists this season's results and upcoming games for the followed team.
+- Highlights the next game and opens scrolled to it.
+- Shows logos, kickoff dates/times, opponents, venues, and ranks.
+- Keeps bye weeks as `BYE WEEK` rows.
+- With multiple teams followed, a row of buttons picks whose schedule to show.
+
+### Rankings
+
+- Fetches ESPN's current polls: CFP, AP, Coaches, FCS, and the two AFCA division polls.
+- Opens on a combined list showing every ranked team's position in each poll.
+- Buttons switch to a single poll's top 25 with rank, logo, points, and movement.
+- Teams you follow are highlighted in the list.
+- Poll buttons stay pinned while the team list scrolls; the update date stays in a fixed footer.
+
+### Settings
+
+- Search for teams by name or abbreviation, then follow or remove them.
+- `Unranked:` cycles the unranked label: `#` (default, faint), `RV`, `—`, or nothing.
+- The panel reopens on the tab you last used.
+
+## Hidden test team
+
+For a preview without waiting for a real game, search for `test` in **Settings** and follow **Test Team**.
+
+- The scoreboard draws a random live game with two random teams and random stats.
+- Teams, scores, clock, down, distance, yard line, timeouts, possession, ranks, and records re-randomize every 30 seconds.
+- It never calls the ESPN scoreboard feed, so it works offline.
+- Its Schedule tab stays empty.
+- If followed alongside real teams, test mode takes precedence.
+
+## Install
+
+The plugin id is `android272.ncaa-scoreboard`. For local development, symlink this repo into Omarchy's plugin directory:
+
+```bash
+omarchy plugin validate .
+
+id=android272.ncaa-scoreboard
+dest="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$id"
+ln -sfn "$PWD" "$dest"
+omarchy-shell shell rescanPlugins
+```
+
+Then enable the widget in the bar. That step is left to you.
+
+## Development
+
+Run the full check suite:
 
 ```bash
 scripts/check.sh
+```
 
+Inspect normalized state from the live feed, one team, or a saved fixture:
+
+```bash
 node scripts/print-state.js
 node scripts/print-state.js --team 194
 node scripts/print-state.js --fixture fixtures/live.json
 ```
+
+`PLAN.md` is the working plan and records the implementation decisions.
+
+## Data
+
+Scores, schedules, rankings, and team metadata come from ESPN's public site APIs. No API key is needed. This project is not affiliated with ESPN or the NCAA.
+
+## License
+
+[MIT](LICENSE)
