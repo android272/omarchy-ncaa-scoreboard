@@ -166,7 +166,7 @@ The scoreboard names DraftKings as a provider. The plugin does not read odds or 
 ```
 manifest.json     Phase 2
 BarWidget.qml     Phase 2, inline panel + schedule and rankings tabs
-Panel.qml         Phase 3, standalone panel + schedule and rankings tabs
+BarWidget.qml    panel UI lives here (single source of truth)
 Field.qml         Phase 4
 Football.qml      theme-colored off-day icon
 LogoBadge.qml     neutral plate behind every team logo
@@ -231,7 +231,7 @@ Done. The pill is the football until a team with a game today is followed.
 - Opening the panel with no saved teams asks which teams to follow.
 - Choosing a team writes `teamIds` and shows today's game: logos, scores, quarter, clock, down and distance, timeout marks, team colors.
 - Pregame shows the kickoff. Final shows the final score and the word Final. No game today stays an empty state.
-- The live widget keeps this panel inline in `BarWidget.qml`. `Panel.qml` is the same layout for the next shell start.
+- The panel UI lives inline in `BarWidget.qml` (single source of truth). There is no separate `Panel.qml`.
 
 The team question and the game view are in the running widget. A click opens the popup. A look at the open panel on screen is still owed: the session was locked and the display was off.
 

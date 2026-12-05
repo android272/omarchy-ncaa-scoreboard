@@ -644,7 +644,7 @@ Ui.BarWidget {
           Item {
             id: awaySide
             width: (parent.width - Style.space(120) - Style.space(16)) / 2
-            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(36)
+            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(72)
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
 
@@ -654,64 +654,58 @@ Ui.BarWidget {
               color: panel.sectionFill(panel.game.away.color)
             }
 
-            LogoBadge {
-              id: awayLogo
-              anchors.left: parent.left
-              anchors.leftMargin: Style.space(10)
+            Row {
+              id: awayContent
+              anchors.horizontalCenter: parent.horizontalCenter
               anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(48)
-              source: panel.game.away.logo || ""
-            }
+              anchors.verticalCenterOffset: Style.space(10)
+              spacing: Math.max(Style.space(12), (awaySide.width - awayLogo.width - awayStack.implicitWidth) / 3)
 
-            Column {
-              id: awayStack
-              anchors.left: awayLogo.right
-              anchors.leftMargin: Style.space(10)
-              anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
-              width: Math.max(awayAbbr.implicitWidth, awayScore.implicitWidth, awayDots.implicitWidth)
-
-              Text {
-                id: awayAbbr
-                width: parent.width
-                horizontalAlignment: Text.AlignLeft
-                text: panel.game.away.abbr
-                color: panel.sectionInk(panel.game.away.color)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-                font.bold: panel.game.possessionTeamId === panel.game.away.id
+              LogoBadge {
+                id: awayLogo
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(60)
+                source: panel.game.away.logo || ""
               }
 
-              Text {
-                id: awayScore
-                width: parent.width
-                horizontalAlignment: Text.AlignLeft
-                text: panel.game.away.score == null ? "" : String(panel.game.away.score)
-                color: panel.sectionInk(panel.game.away.color)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.displayLarge
-                font.bold: true
-              }
+              Column {
+                id: awayStack
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(4)
+                width: Math.max(awayScore.implicitWidth, awayDots.implicitWidth)
 
-              Item {
-                width: parent.width
-                height: awayDots.implicitHeight
-                visible: panel.game.away.timeouts !== null && panel.game.away.timeouts !== undefined
+                Text {
+                  id: awayScore
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  text: panel.game.away.score == null ? "" : String(panel.game.away.score)
+                  color: panel.sectionInk(panel.game.away.color)
+                  font.family: Style.font.family
+                  font.pixelSize: Math.round(Style.font.displayLarge * 1.35)
+                  font.bold: true
+                }
 
-                Row {
-                  id: awayDots
-                  spacing: Style.space(4)
+                Item {
+                  width: parent.width
+                  height: awayDots.implicitHeight
+                  visible: panel.game.away.timeouts !== null && panel.game.away.timeouts !== undefined
 
-                  Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                      required property int index
-                      width: Style.space(7)
-                      height: Style.space(7)
-                      radius: width / 2
-                      color: index < panel.game.away.timeouts ? panel.sectionInk(panel.game.away.color) : "transparent"
-                      border.color: panel.sectionInk(panel.game.away.color)
-                      border.width: 1
+                  Row {
+                    id: awayDots
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Style.space(4)
+
+                    Repeater {
+                      model: 3
+                      delegate: Rectangle {
+                        required property int index
+                        width: Style.space(7)
+                        height: Style.space(7)
+                        radius: width / 2
+                        color: index < panel.game.away.timeouts ? panel.sectionInk(panel.game.away.color) : "transparent"
+                        border.color: panel.sectionInk(panel.game.away.color)
+                        border.width: 1
+                      }
                     }
                   }
                 }
@@ -730,6 +724,23 @@ Ui.BarWidget {
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
+            }
+
+            Text {
+              id: awayName
+              anchors.left: awayRank.right
+              anchors.right: awayRecord.left
+              anchors.leftMargin: Style.space(6)
+              anchors.rightMargin: Style.space(6)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.away.abbr
+              color: panel.sectionInk(panel.game.away.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: panel.game.possessionTeamId === panel.game.away.id
+              elide: Text.ElideRight
             }
 
             Text {
@@ -769,7 +780,7 @@ Ui.BarWidget {
           Item {
             id: homeSide
             width: awaySide.width
-            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(36)
+            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(72)
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
@@ -779,83 +790,62 @@ Ui.BarWidget {
               color: panel.sectionFill(panel.game.home.color)
             }
 
-            Column {
-              id: homeStack
-              anchors.right: homeLogo.left
-              anchors.rightMargin: Style.space(10)
+            Row {
+              id: homeContent
+              anchors.horizontalCenter: parent.horizontalCenter
               anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
-              width: Math.max(homeAbbr.implicitWidth, homeScore.implicitWidth, homeDots.implicitWidth)
+              anchors.verticalCenterOffset: Style.space(10)
+              spacing: Math.max(Style.space(12), (homeSide.width - homeLogo.width - homeStack.implicitWidth) / 3)
 
-              Text {
-                id: homeAbbr
-                width: parent.width
-                horizontalAlignment: Text.AlignRight
-                text: panel.game.home.abbr
-                color: panel.sectionInk(panel.game.home.color)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
-                font.bold: panel.game.possessionTeamId === panel.game.home.id
-              }
+              Column {
+                id: homeStack
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(4)
+                width: Math.max(homeScore.implicitWidth, homeDots.implicitWidth)
 
-              Text {
-                id: homeScore
-                width: parent.width
-                horizontalAlignment: Text.AlignRight
-                text: panel.game.home.score == null ? "" : String(panel.game.home.score)
-                color: panel.sectionInk(panel.game.home.color)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.displayLarge
-                font.bold: true
-              }
+                Text {
+                  id: homeScore
+                  width: parent.width
+                  horizontalAlignment: Text.AlignHCenter
+                  text: panel.game.home.score == null ? "" : String(panel.game.home.score)
+                  color: panel.sectionInk(panel.game.home.color)
+                  font.family: Style.font.family
+                  font.pixelSize: Math.round(Style.font.displayLarge * 1.35)
+                  font.bold: true
+                }
 
-              Item {
-                width: parent.width
-                height: homeDots.implicitHeight
-                visible: panel.game.home.timeouts !== null && panel.game.home.timeouts !== undefined
+                Item {
+                  width: parent.width
+                  height: homeDots.implicitHeight
+                  visible: panel.game.home.timeouts !== null && panel.game.home.timeouts !== undefined
 
-                Row {
-                  id: homeDots
-                  anchors.right: parent.right
-                  spacing: Style.space(4)
+                  Row {
+                    id: homeDots
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Style.space(4)
 
-                  Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                      required property int index
-                      width: Style.space(7)
-                      height: Style.space(7)
-                      radius: width / 2
-                      color: index < panel.game.home.timeouts ? panel.sectionInk(panel.game.home.color) : "transparent"
-                      border.color: panel.sectionInk(panel.game.home.color)
-                      border.width: 1
+                    Repeater {
+                      model: 3
+                      delegate: Rectangle {
+                        required property int index
+                        width: Style.space(7)
+                        height: Style.space(7)
+                        radius: width / 2
+                        color: index < panel.game.home.timeouts ? panel.sectionInk(panel.game.home.color) : "transparent"
+                        border.color: panel.sectionInk(panel.game.home.color)
+                        border.width: 1
+                      }
                     }
                   }
                 }
               }
-            }
 
-            LogoBadge {
-              id: homeLogo
-              anchors.right: parent.right
-              anchors.rightMargin: Style.space(10)
-              anchors.verticalCenter: parent.verticalCenter
-              width: Style.space(48)
-              source: panel.game.home.logo || ""
-            }
-
-            Text {
-              id: homeRank
-              anchors.right: parent.right
-              anchors.rightMargin: Style.space(8)
-              anchors.top: parent.top
-              anchors.topMargin: Style.space(2)
-              text: Scoreboard.rankCornerText(panel.game.home.rank, panel.unrankedMode)
-              color: panel.sectionInk(panel.game.home.color)
-              opacity: panel.game.home.rank ? 1.0 : 0.45
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body
-              font.bold: true
+              LogoBadge {
+                id: homeLogo
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(60)
+                source: panel.game.home.logo || ""
+              }
             }
 
             Text {
@@ -867,6 +857,37 @@ Ui.BarWidget {
               text: Scoreboard.recordText(panel.game.home.record)
               color: panel.sectionInk(panel.game.home.color)
               opacity: 0.8
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: true
+            }
+
+            Text {
+              id: homeName
+              anchors.left: homeRecord.right
+              anchors.right: homeRank.left
+              anchors.leftMargin: Style.space(6)
+              anchors.rightMargin: Style.space(6)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              horizontalAlignment: Text.AlignHCenter
+              text: panel.game.home.abbr
+              color: panel.sectionInk(panel.game.home.color)
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              font.bold: panel.game.possessionTeamId === panel.game.home.id
+              elide: Text.ElideRight
+            }
+
+            Text {
+              id: homeRank
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(8)
+              anchors.top: parent.top
+              anchors.topMargin: Style.space(2)
+              text: Scoreboard.rankCornerText(panel.game.home.rank, panel.unrankedMode)
+              color: panel.sectionInk(panel.game.home.color)
+              opacity: panel.game.home.rank ? 1.0 : 0.45
               font.family: Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
