@@ -17,6 +17,7 @@ An [Omarchy](https://omarchy.org/) bar widget for college football. It shows a t
 - Ranked teams show `#n` in the top corner of their box.
 - Records use `(9 - 1)` formatting: left team in the top-right corner, right team in the top-left corner.
 - Live games show period, clock, down, distance, yard line, and possession.
+- Under the team boxes, a green field strip shows the standard yard markers, team-colored end zones, and small goalposts.
 - Team logos sit on a neutral badge so black, white, red, and other team-colored marks stay readable on team-color boxes and dark lists.
 
 ### Schedule

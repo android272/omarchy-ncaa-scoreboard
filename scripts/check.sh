@@ -22,7 +22,7 @@ if [[ -n "$qml_lint" ]]; then
     --block-scope-var-declaration disable \
     -i "$omarchy_root/shell/Commons/qmldir" \
     -i "$omarchy_root/shell/Ui/qmldir" \
-    Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml BarWidget.qml
+    Field.qml Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml BarWidget.qml
 else
   echo "qmllint was not found; skipped"
 fi
@@ -33,6 +33,7 @@ trap cleanup EXIT
 cp -a . "$stage/repo"
 cp -a tests/qml/stubs "$stage/imports"
 cp tests/qml/NormalizeSmoke.qml "$stage/repo/shell.qml"
+cp tests/qml/FieldSmoke.qml "$stage/repo/field-shell.qml"
 cp tests/qml/ScheduleSmoke.qml "$stage/repo/schedule-shell.qml"
 cp tests/qml/TabsSmoke.qml "$stage/repo/tabs-shell.qml"
 cp tests/qml/RankingsSmoke.qml "$stage/repo/rankings-shell.qml"
@@ -67,6 +68,15 @@ if ! grep -Fq "NormalizeSmoke: OK" "$log"; then
   exit 1
 fi
 echo "quickshell: NormalizeSmoke OK"
+
+field_log="$stage/field-smoke.log"
+run_smoke "$stage/repo/field-shell.qml" "$field_log" QML_IMPORT_PATH="$stage/imports"
+if ! grep -Fq "FieldSmoke: OK" "$field_log"; then
+  sed -n '1,200p' "$field_log" >&2
+  echo "quickshell field smoke did not pass" >&2
+  exit 1
+fi
+echo "quickshell: FieldSmoke OK"
 
 schedule_log="$stage/schedule-smoke.log"
 run_smoke "$stage/repo/schedule-shell.qml" "$schedule_log" QML_IMPORT_PATH="$stage/imports"

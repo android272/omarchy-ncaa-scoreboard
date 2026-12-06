@@ -1,0 +1,202 @@
+import QtQuick
+import qs.Commons
+
+// The football field under the scoreboard. The end zones are painted in the
+// teams' colors and the teams swap ends each quarter. A strip of turf past
+// each end line holds the goalposts. The yard markers run
+// 10, 20, 30, 40, 50, 40, 30, 20, 10 along both sidelines; the top row is the
+// bottom row flipped vertically, and the arrows point toward the nearest goal
+// line. This is a first pass: the football marker and live drive highlighting
+// come later.
+Item {
+  id: root
+
+  property color homeColor: "#3d1d1d"
+  property color awayColor: "#1d2a3d"
+  property color fieldColor: "#1f6b3a"
+  property color stripeColor: "#1a5d33"
+  property color lineColor: "#f4f7f3"
+  property color goalColor: "#f4c542"
+  property int period: 0
+
+  readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
+  readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
+  readonly property color rightZoneColor: homeOnLeft ? awayColor : homeColor
+  // Grass beyond the end line, wide enough for a goalpost centered on that line
+  // with a little turf still showing behind the uprights.
+  readonly property real endMargin: Style.space(16)
+  readonly property real endZoneWidth: Math.max(Style.space(16), (width - 2 * endMargin) / 12)
+  readonly property real yardLineWidth: Math.max(1, Math.round(height * 0.018))
+
+  width: parent ? parent.width : Style.space(400)
+  height: Style.space(72)
+
+  function markerLabel(index) {
+    var labels = ["<10", "<20", "<30", "<40", "50", "40>", "30>", "20>", "10>"]
+    return labels[index] || ""
+  }
+
+  Rectangle {
+    id: frame
+    anchors.fill: parent
+    radius: Style.cornerRadius
+    color: root.fieldColor
+    border.color: Qt.rgba(1, 1, 1, 0.28)
+    border.width: 1
+    clip: true
+
+    Rectangle {
+      id: leftZone
+      anchors.left: parent.left
+      anchors.leftMargin: root.endMargin
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: root.endZoneWidth
+      color: root.leftZoneColor
+    }
+
+    Rectangle {
+      id: rightZone
+      anchors.right: parent.right
+      anchors.rightMargin: root.endMargin
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: root.endZoneWidth
+      color: root.rightZoneColor
+    }
+
+    Item {
+      id: playingField
+      anchors.left: leftZone.right
+      anchors.right: rightZone.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+
+      Repeater {
+        model: 10
+
+        delegate: Rectangle {
+          required property int index
+          x: playingField.width * index / 10
+          y: 0
+          width: playingField.width / 10
+          height: playingField.height
+          color: index % 2 === 0 ? root.fieldColor : root.stripeColor
+        }
+      }
+
+      Repeater {
+        model: 9
+
+        delegate: Item {
+          required property int index
+          readonly property int lineNumber: index + 1
+          x: playingField.width * lineNumber / 10 - width / 2
+          width: Style.space(34)
+          height: playingField.height
+
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.yardLineWidth
+            height: parent.height
+            color: root.lineColor
+            opacity: 0.38
+          }
+
+          Text {
+            id: bottomMarker
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Style.space(2)
+            text: root.markerLabel(index)
+            color: root.lineColor
+            font.family: Style.font.family
+            font.pixelSize: Math.max(9, Math.min(13, Math.round(root.height * 0.17)))
+            font.bold: true
+          }
+
+          // Same mark, mirrored top to bottom along the far sideline.
+          Text {
+            id: topMarker
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(2)
+            text: bottomMarker.text
+            color: root.lineColor
+            font.family: Style.font.family
+            font.pixelSize: bottomMarker.font.pixelSize
+            font.bold: true
+            renderType: Text.QtRendering
+            transform: Scale {
+              origin.x: bottomMarker.width / 2
+              origin.y: bottomMarker.height / 2
+              yScale: -1
+            }
+          }
+        }
+      }
+    }
+
+    Rectangle {
+      anchors.left: leftZone.right
+      width: root.yardLineWidth
+      height: parent.height
+      color: root.lineColor
+      opacity: 0.55
+    }
+
+    Rectangle {
+      anchors.right: rightZone.left
+      width: root.yardLineWidth
+      height: parent.height
+      color: root.lineColor
+      opacity: 0.55
+    }
+
+    // Goalposts stand on the end line, at the back of each end zone. The little
+    // uprights are only a hint at this size.
+    Repeater {
+      model: 2
+
+      delegate: Item {
+        required property int index
+        width: Style.space(18)
+        height: Style.space(30)
+        x: index === 0 ? root.endMargin - width / 2 : root.width - root.endMargin - width / 2
+        anchors.verticalCenter: parent.verticalCenter
+
+        Rectangle {
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.bottom: parent.bottom
+          width: Math.max(1, Math.round(parent.width * 0.1))
+          height: parent.height * 0.6
+          color: root.goalColor
+        }
+
+        Rectangle {
+          anchors.horizontalCenter: parent.horizontalCenter
+          y: parent.height * 0.4
+          width: parent.width
+          height: Math.max(1, Math.round(parent.width * 0.1))
+          color: root.goalColor
+        }
+
+        Rectangle {
+          x: 0
+          y: 0
+          width: Math.max(1, Math.round(parent.width * 0.1))
+          height: parent.height * 0.4
+          color: root.goalColor
+        }
+
+        Rectangle {
+          anchors.right: parent.right
+          y: 0
+          width: Math.max(1, Math.round(parent.width * 0.1))
+          height: parent.height * 0.4
+          color: root.goalColor
+        }
+      }
+    }
+  }
+}

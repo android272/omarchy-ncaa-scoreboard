@@ -9,7 +9,8 @@ This file is the working plan. Each session does one phase. The next phase start
 - Phase 0, this plan: done
 - Phase 1, data normalizer: done
 - Phase 2, bar widget: done. The pill is a football, plus `away - home` when a followed team has a game.
-- Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team. The field graphic is still later.
+- Phase 3, panel: the first open asks which teams to follow. After a choice, today's scoreboard is shown for that team.
+- Phase 4, field graphic: first pass done. `Field.qml` sits under the scoreboard row with green turf, team-colored end zones that swap ends each quarter, goalposts, and markers from `<10` through `50` to `10>`. The football marker and red-zone shading are still later.
 - Phase 6, team schedule tab: done. Scoreboard and schedule are panes of one tab bar, switchable either way. The schedule is a scroll view of this season's results and upcoming games, with scores, dates/times, opponents, and ranks.
 - Phase 7, rankings tab: done. ESPN's current polls and a combined list of ranked teams.
 - Settings tab: done. Four tabs now; the team picker and settings share one panel.
@@ -237,9 +238,11 @@ The team question and the game view are in the running widget. A click opens the
 
 ### Phase 4 — Field position
 
-- `Field.qml` under the scoreboard. The football marker uses the Phase 1 mapping.
-- Red-zone shading when `isRedZone` is true.
-- The marker holds the last yard line when `down` is null.
+- `Field.qml` under the scoreboard. First pass done: green turf with alternating
+  mowing stripes, home and away end zones in team colors, small goalposts, and
+  the standard markers `<10 <20 <30 <40 50 40> 30> 20> 10>`.
+- Still owed: the football marker using the Phase 1 mapping, red-zone shading
+  when `isRedZone` is true, and holding the last yard line when `down` is null.
 
 Done when the marker sits on a yard line we have already verified, and it moves when a new fixture says so.
 

@@ -895,6 +895,14 @@ Ui.BarWidget {
           }
         }
 
+        Field {
+          width: parent.width
+          height: Style.space(72)
+          homeColor: panel.sectionFill(panel.game.home.color)
+          awayColor: panel.sectionFill(panel.game.away.color)
+          period: panel.game.period == null ? 0 : panel.game.period
+        }
+
         Text {
           width: parent.width
           horizontalAlignment: Text.AlignHCenter
