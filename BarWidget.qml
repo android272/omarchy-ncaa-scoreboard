@@ -775,6 +775,17 @@ Ui.BarWidget {
               font.bold: true
               wrapMode: Text.WordWrap
             }
+
+            Text {
+              width: parent.width
+              horizontalAlignment: Text.AlignHCenter
+              visible: panel.downLabel(panel.game) !== ""
+              text: panel.downLabel(panel.game)
+              color: panel.ink
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              wrapMode: Text.WordWrap
+            }
           }
 
           Item {
@@ -912,16 +923,6 @@ Ui.BarWidget {
             if (!game || game.possessionTeamId == null || !game.home || game.home.id == null) return null
             return game.possessionTeamId === game.home.id
           }
-        }
-
-        Text {
-          width: parent.width
-          horizontalAlignment: Text.AlignHCenter
-          visible: panel.downLabel(panel.game) !== ""
-          text: panel.downLabel(panel.game)
-          color: panel.ink
-          font.family: Style.font.family
-          font.pixelSize: Style.font.body
         }
 
         Text {
