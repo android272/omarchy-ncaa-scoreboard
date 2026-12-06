@@ -924,17 +924,6 @@ Ui.BarWidget {
             return game.possessionTeamId === game.home.id
           }
         }
-
-        Text {
-          width: parent.width
-          horizontalAlignment: Text.AlignHCenter
-          text: panel.game.away.name + " at " + panel.game.home.name
-          color: panel.ink
-          opacity: 0.7
-          font.family: Style.font.family
-          font.pixelSize: Style.font.bodySmall
-          elide: Text.ElideRight
-        }
       }
     }
 
