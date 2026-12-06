@@ -635,18 +635,18 @@ Ui.BarWidget {
 
       Column {
         width: boardLoader.width
-        spacing: Style.space(10)
+        spacing: 0
 
         Item {
           width: parent.width
-          height: Math.max(awaySide.height, clockSide.implicitHeight, homeSide.height)
+          height: Math.max(awaySide.height, homeSide.height)
 
           Item {
             id: awaySide
             width: (parent.width - Style.space(120) - Style.space(16)) / 2
-            height: Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(72)
+            height: Style.space(2) + Math.max(awayName.implicitHeight, awayRank.implicitHeight, awayRecord.implicitHeight) + Style.space(4) + Math.max(awayLogo.height, awayStack.implicitHeight) + Style.space(4)
             anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.top: parent.top
 
             Rectangle {
               anchors.fill: parent
@@ -657,8 +657,8 @@ Ui.BarWidget {
             Row {
               id: awayContent
               anchors.horizontalCenter: parent.horizontalCenter
-              anchors.verticalCenter: parent.verticalCenter
-              anchors.verticalCenterOffset: Style.space(10)
+              anchors.top: awayName.bottom
+              anchors.topMargin: Style.space(4)
               spacing: Math.max(Style.space(12), (awaySide.width - awayLogo.width - awayStack.implicitWidth) / 3)
 
               LogoBadge {
@@ -791,9 +791,9 @@ Ui.BarWidget {
           Item {
             id: homeSide
             width: awaySide.width
-            height: Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(72)
+            height: Style.space(2) + Math.max(homeName.implicitHeight, homeRank.implicitHeight, homeRecord.implicitHeight) + Style.space(4) + Math.max(homeLogo.height, homeStack.implicitHeight) + Style.space(4)
             anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.top: parent.top
 
             Rectangle {
               anchors.fill: parent
@@ -804,8 +804,8 @@ Ui.BarWidget {
             Row {
               id: homeContent
               anchors.horizontalCenter: parent.horizontalCenter
-              anchors.verticalCenter: parent.verticalCenter
-              anchors.verticalCenterOffset: Style.space(10)
+              anchors.top: homeName.bottom
+              anchors.topMargin: Style.space(4)
               spacing: Math.max(Style.space(12), (homeSide.width - homeLogo.width - homeStack.implicitWidth) / 3)
 
               Column {
@@ -938,7 +938,12 @@ Ui.BarWidget {
       padding: 0
       contentWidth: popup.fittedContentWidth(Style.space(440))
       contentHeight: popup.fittedContentHeight(
-        panel.viewName === "rankings" ? Style.space(520) : page.implicitHeight + Style.spacing.popupPadding * 2,
+        panel.viewName === "rankings" ? Style.space(520)
+          : panel.viewName === "game" && panel.hasGame
+            ? viewTabs.height + (boardLoader.item ? boardLoader.item.height : 0)
+            : panel.viewName === "game"
+              ? page.implicitHeight + viewTabs.height + Style.space(12)
+              : page.implicitHeight + Style.spacing.popupPadding * 2,
         Style.space(520))
 
       Ui.PanelKeyCatcher {
@@ -950,8 +955,10 @@ Ui.BarWidget {
         Flickable {
           id: scroller
           anchors.fill: parent
-          anchors.topMargin: viewTabs.visible ? Style.spacing.popupPadding + viewTabs.height + Style.space(12) : Style.spacing.popupPadding
-          anchors.bottomMargin: Style.spacing.popupPadding
+          anchors.topMargin: !viewTabs.visible ? Style.spacing.popupPadding
+            : panel.viewName === "game" && panel.hasGame ? viewTabs.height
+            : viewTabs.height + Style.space(12)
+          anchors.bottomMargin: panel.viewName === "game" ? 0 : Style.spacing.popupPadding
           contentWidth: width
           contentHeight: page.implicitHeight
           clip: true
@@ -1288,9 +1295,6 @@ Ui.BarWidget {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.topMargin: Style.spacing.popupPadding
-          anchors.leftMargin: Style.spacing.popupPadding
-          anchors.rightMargin: Style.spacing.popupPadding
           z: 2
           currentView: panel.viewName
           ink: panel.ink
