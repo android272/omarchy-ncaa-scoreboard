@@ -154,7 +154,7 @@ function testGame(now) {
 }
 
 // Each refresh is one moment in a game: a scrimmage at a random yard line, a
-// kickoff, an extra point, a field-goal attempt, or a touchdown on the goal line.
+// kickoff, an extra point, a field goal before the kickoff, or a touchdown.
 function testSituation(homeTeam, awayTeam) {
   var kind = randomPick(["play", "play", "kickoff", "extraPoint", "fieldGoal", "touchdown"]);
   var homeHasIt = Math.random() < 0.5;
@@ -180,13 +180,14 @@ function testSituation(homeTeam, awayTeam) {
     };
   }
   if (kind === "fieldGoal") {
-    var toGoal = randomInt(18, 35);
+    // The kick is good and the situation has not become a kickoff yet.
+    // ESPN parks that spot on the upcoming kickoff yard line.
     return {
-      down: 4,
-      distance: randomInt(1, 12),
-      yardLine: homeHasIt ? 100 - toGoal : toGoal,
+      down: null,
+      distance: null,
+      yardLine: homeHasIt ? 35 : 65,
       ballMode: "fieldGoal",
-      isRedZone: true,
+      isRedZone: false,
       possessionTeamId: offenseId,
     };
   }
@@ -255,7 +256,7 @@ function downLabel(state) {
   var spot = fieldSpot(state.yardLine, state.home && state.home.abbr, state.away && state.away.abbr);
   if (state.ballMode === "kickoff") return spot ? "Kickoff at " + spot.label : "Kickoff";
   if (state.ballMode === "extraPoint") return spot ? "Extra point at " + spot.label : "Extra point";
-  if (state.ballMode === "fieldGoal") return spot ? "Field goal at " + spot.label : "Field goal";
+  if (state.ballMode === "fieldGoal") return "Field goal";
   if (state.down == null) {
     if (state.yardLine === 0 || state.yardLine === 100) return "Touchdown";
     return "";
@@ -620,15 +621,25 @@ function yardLineOf(situation) {
   return yardLine;
 }
 
-// "kickoff" and "extraPoint" replace the football with a kicker. Anything else,
-// including a between-plays pause at the 35, stays "play" so the football can
-// sit on the reported yard line.
+// "kickoff" and "extraPoint" replace the football with a kicker. "fieldGoal"
+// is a made field goal before the kickoff is posted, and the ball sits above
+// that goalpost. Anything else, including a between-plays pause at the 35,
+// stays "play" so the football can sit on the reported yard line.
 function kickMode(competition) {
   const situation = competition && competition.situation;
   if (!situation || yardLineOf(situation) == null) return "play";
   if (isExtraPoint(situation)) return "extraPoint";
   if (isKickoff(situation, competition && competition.status)) return "kickoff";
+  if (isFieldGoalGood(situation)) return "fieldGoal";
   return "play";
+}
+
+// The kick is already good. A miss, a block, or a live down stays on the
+// yard line. An announced kickoff is handled before this.
+function isFieldGoalGood(situation) {
+  if (!/field goal good/i.test(lastPlayType(situation))) return false;
+  const down = toCount(situation.down);
+  return down == null || down < 1;
 }
 
 // The try is snapped from the 3. ESPN marks that spot with down 0 and distance
@@ -654,7 +665,9 @@ function isKickoff(situation, status) {
   if (down != null && down >= 1) return false;
   if (/kickoff/i.test(spotLabel(situation))) return true;
   const play = lastPlayType(situation);
-  if (/touchdown|field goal|safety/i.test(play)) return true;
+  // A made field goal keeps the ball above the post until the kickoff itself
+  // is what the feed is reporting.
+  if (/touchdown|safety/i.test(play)) return true;
   if (/kickoff/i.test(play)) return true;
   return !play && isOpeningKick(status);
 }

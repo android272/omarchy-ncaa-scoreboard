@@ -99,6 +99,39 @@ Item {
     ballMode: "extraPoint"
   }
 
+  Field {
+    id: homeFieldGoal
+    y: 680
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 35
+    ballMode: "fieldGoal"
+    homeHasBall: true
+  }
+
+  Field {
+    id: awayFieldGoal
+    y: 760
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 65
+    ballMode: "fieldGoal"
+    homeHasBall: false
+  }
+
+  Field {
+    id: swappedFieldGoal
+    y: 840
+    width: parent.width
+    height: 72
+    period: 2
+    yardLine: 35
+    ballMode: "fieldGoal"
+    homeHasBall: true
+  }
+
   Component.onCompleted: Qt.callLater(root.run)
 
   function texts(item, out) {
@@ -140,6 +173,21 @@ Item {
     var centerY = kicker.y + kicker.height / 2
     var spot = host.endMargin + host.endZoneWidth + (host.width - 2 * host.endMargin - 2 * host.endZoneWidth) * host.ballFromLeft
     return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
+  }
+
+  // A made field goal sits above that goalpost, aimed out the back.
+  function goalAbove(host, onLeft) {
+    if (!host.ballAboveGoal || host.aboveGoalOnLeft !== onLeft) return false
+    var ball = findNamed(host, "fieldBall")
+    if (!ball || !ball.visible || ball.width <= 0) return false
+    var kicker = findNamed(host, "kickerMark")
+    if (!kicker || kicker.visible) return false
+    var centerX = ball.x + ball.width / 2
+    var centerY = ball.y + ball.height / 2
+    var postX = onLeft ? host.endMargin : host.width - host.endMargin
+    var abovePost = centerY + ball.height / 2 <= host.goalPostTop + 1
+    var onField = centerY - ball.height / 2 >= -1
+    return Math.abs(centerX - postX) <= 1 && abovePost && onField && ball.facingRight === !onLeft
   }
 
   // A touchdown sits on the scored end zone's logo, aimed out the back.
@@ -219,6 +267,9 @@ Item {
       && ballPlaced(goalLineField)
       && !extraPointField.ballInGoal
       && kickPlaced(extraPointField)
+      && goalAbove(homeFieldGoal, false)
+      && goalAbove(awayFieldGoal, true)
+      && goalAbove(swappedFieldGoal, true)
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }

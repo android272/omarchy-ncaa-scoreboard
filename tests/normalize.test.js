@@ -351,11 +351,9 @@ test("the test team walks the ball through scrimmage and special teams", () => {
       assert.equal(state.yardLine, homeKicks ? 97 : 3);
       assert.match(downLabel(state), /^Extra point at /);
     } else if (kind === "fieldGoal") {
-      assert.equal(state.down, 4);
-      assert.ok(state.distance >= 1 && state.distance <= 12);
-      if (homeKicks) assert.ok(state.yardLine >= 65 && state.yardLine <= 82);
-      else assert.ok(state.yardLine >= 18 && state.yardLine <= 35);
-      assert.match(downLabel(state), /^Field goal at /);
+      assert.equal(state.down, null);
+      assert.equal(state.yardLine, homeKicks ? 35 : 65);
+      assert.equal(downLabel(state), "Field goal");
     } else if (kind === "touchdown") {
       assert.equal(state.down, null);
       assert.equal(state.yardLine, homeKicks ? 100 : 0);
@@ -550,7 +548,20 @@ test("a kickoff or extra point shows a kicker until the receive spot is posted",
     distance: -1,
     yardLine: 65,
     lastPlay: { type: { text: "Field Goal Good" } },
+  }).ballMode, "fieldGoal");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 35,
+    lastPlay: { type: { text: "Field Goal Good" } },
+    downDistanceText: "Kickoff",
   }).ballMode, "kickoff");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 72,
+    lastPlay: { type: { text: "Field Goal Missed" } },
+  }).ballMode, "play");
   assert.equal(kicked({
     down: 1,
     distance: 10,

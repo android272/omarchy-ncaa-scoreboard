@@ -14,7 +14,8 @@ import qs.Commons
 // ESPN's yard line, measured from the home goal, and stays centered between
 // the sidelines. A kickoff or extra point shows a kicker until the feed posts
 // the yard line where the kick was received. After a touchdown, and before
-// the extra point, the ball sits on that end zone's team logo. The
+// the extra point, the ball sits on that end zone's team logo. A made field
+// goal leaves the ball above that goalpost until the kickoff is posted. The
 // football's point and the kicker face the goal that team is attacking.
 // Red-zone shading comes later.
 Item {
@@ -42,7 +43,7 @@ Item {
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
   // A score still on the goal line, before the try or the kickoff.
   readonly property bool ballInGoal: {
-    if (!showBall || showKicker) return false
+    if (!showBall || showKicker || ballMode === "fieldGoal") return false
     if (down !== null && down !== undefined && down !== "") return false
     var yl = Number(yardLine)
     return yl === 0 || yl === 100
@@ -51,6 +52,7 @@ Item {
   // points out through the back of that end zone. An unknown offense keeps
   // the default facing.
   readonly property bool facingRight: {
+    if (ballAboveGoal) return !aboveGoalOnLeft
     if (ballInGoal) return !ballInLeftGoal
     if (homeHasBall === null || homeHasBall === undefined) return true
     return !!homeHasBall === homeOnLeft
@@ -82,12 +84,25 @@ Item {
     return homeOnLeft ? fromHome : 1 - fromHome
   }
   readonly property bool showKicker: showBall && (ballMode === "kickoff" || ballMode === "extraPoint")
+  readonly property bool ballAboveGoal: showBall && ballMode === "fieldGoal"
+  // The kick scores through the opponent's goal. The post stands on that end line.
+  readonly property bool aboveGoalOnLeft: {
+    if (!ballAboveGoal) return false
+    var homeScored = homeHasBall === null || homeHasBall === undefined
+      ? (Number(yardLine) === 35 || (Number(yardLine) !== 65 && Number(yardLine) > 50))
+      : !!homeHasBall
+    return homeScored !== homeOnLeft
+  }
   readonly property real spotCenterX: endMargin + endZoneWidth + (width - 2 * endMargin - 2 * endZoneWidth) * ballFromLeft
   readonly property real ballSize: Math.round(Math.min(height * 0.32, Style.space(22)))
   readonly property real endZoneLogoSize: Math.round(Math.min(endZoneWidth * 0.62, height * 0.46))
   readonly property real goalCenterX: ballInLeftGoal
     ? endMargin + endZoneWidth / 2
     : width - endMargin - endZoneWidth / 2
+  readonly property real aboveGoalCenterX: aboveGoalOnLeft ? endMargin : width - endMargin
+  // Top of the uprights. The ball sits in the gap above them.
+  readonly property real goalPostTop: (height - Style.space(30)) / 2
+  readonly property real aboveGoalCenterY: Math.max(ballSize / 2, goalPostTop - ballSize / 2)
 
   width: parent ? parent.width : Style.space(400)
   height: Style.space(72)
@@ -261,8 +276,8 @@ Item {
       objectName: "fieldBall"
       visible: root.showBall && !root.showKicker
       // A vertical anchor would drop the x binding, so both axes are explicit.
-      x: (root.ballInGoal ? root.goalCenterX : root.spotCenterX) - width / 2
-      y: (parent.height - height) / 2
+      x: (root.ballAboveGoal ? root.aboveGoalCenterX : root.ballInGoal ? root.goalCenterX : root.spotCenterX) - width / 2
+      y: root.ballAboveGoal ? root.aboveGoalCenterY - height / 2 : (parent.height - height) / 2
       size: root.ballSize
       facingRight: root.facingRight
     }
