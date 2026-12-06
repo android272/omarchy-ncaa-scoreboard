@@ -50,6 +50,55 @@ Item {
     ballMode: "kickoff"
   }
 
+  Field {
+    id: homeScoreField
+    y: 280
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 100
+    homeLogo: "https://example.test/home.png"
+    awayLogo: "https://example.test/away.png"
+  }
+
+  Field {
+    id: awayScoreField
+    y: 360
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 0
+  }
+
+  Field {
+    id: swappedScoreField
+    y: 440
+    width: parent.width
+    height: 72
+    period: 2
+    yardLine: 100
+  }
+
+  Field {
+    id: goalLineField
+    y: 520
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 100
+    down: 1
+  }
+
+  Field {
+    id: extraPointField
+    y: 600
+    width: parent.width
+    height: 72
+    period: 1
+    yardLine: 97
+    ballMode: "extraPoint"
+  }
+
   Component.onCompleted: Qt.callLater(root.run)
 
   function texts(item, out) {
@@ -91,6 +140,20 @@ Item {
     var centerY = kicker.y + kicker.height / 2
     var spot = host.endMargin + host.endZoneWidth + (host.width - 2 * host.endMargin - 2 * host.endZoneWidth) * host.ballFromLeft
     return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
+  }
+
+  // A touchdown sits on the scored end zone's logo, aimed out the back.
+  function goalPlaced(host, onLeft) {
+    if (!host.ballInGoal || host.ballInLeftGoal !== onLeft) return false
+    var ball = findNamed(host, "fieldBall")
+    if (!ball || !ball.visible || ball.width <= 0) return false
+    var centerX = ball.x + ball.width / 2
+    var centerY = ball.y + ball.height / 2
+    var zoneX = onLeft
+      ? host.endMargin + host.endZoneWidth / 2
+      : host.width - host.endMargin - host.endZoneWidth / 2
+    var onLogo = Math.abs(centerY - host.height / 2) <= 1
+    return Math.abs(centerX - zoneX) <= 1 && onLogo && ball.facingRight === !onLeft
   }
 
   // The icon's facing matches the field: toward the goal the offense attacks.
@@ -149,6 +212,13 @@ Item {
       && ballPlaced(secondQuarterField)
       && kickPlaced(kickoffField)
       && facingOk
+      && goalPlaced(homeScoreField, false)
+      && goalPlaced(awayScoreField, true)
+      && goalPlaced(swappedScoreField, true)
+      && !goalLineField.ballInGoal
+      && ballPlaced(goalLineField)
+      && !extraPointField.ballInGoal
+      && kickPlaced(extraPointField)
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }

@@ -906,6 +906,7 @@ Ui.BarWidget {
           awayLogo: (panel.game.away && panel.game.away.logo) || ""
           yardLine: panel.game.yardLine
           ballMode: panel.game.ballMode || "play"
+          down: panel.game.down
           homeHasBall: {
             var game = panel.game
             if (!game || game.possessionTeamId == null || !game.home || game.home.id == null) return null

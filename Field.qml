@@ -13,8 +13,10 @@ import qs.Commons
 // that team's logo, and the logos swap ends with the colors. The ball sits on
 // ESPN's yard line, measured from the home goal, and stays centered between
 // the sidelines. A kickoff or extra point shows a kicker until the feed posts
-// the yard line where the kick was received. The football's point and the
-// kicker face the goal that team is attacking. Red-zone shading comes later.
+// the yard line where the kick was received. After a touchdown, and before
+// the extra point, the ball sits on that end zone's team logo. The
+// football's point and the kicker face the goal that team is attacking.
+// Red-zone shading comes later.
 Item {
   id: root
 
@@ -32,15 +34,31 @@ Item {
   property var yardLine: null
   // "play" draws the football. "kickoff" and "extraPoint" draw a kicker.
   property string ballMode: "play"
+  // Null with a goal-line yard line is a touchdown. A real down stays on the yard line.
+  property var down: null
   // True when the home team has the ball. Null keeps the icons pointing right.
   property var homeHasBall: null
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
-  // Home on the left is driving toward the right goal. An unknown offense
-  // keeps the default facing.
+  // A score still on the goal line, before the try or the kickoff.
+  readonly property bool ballInGoal: {
+    if (!showBall || showKicker) return false
+    if (down !== null && down !== undefined && down !== "") return false
+    var yl = Number(yardLine)
+    return yl === 0 || yl === 100
+  }
+  // Home on the left is driving toward the right goal. A ball in the goal
+  // points out through the back of that end zone. An unknown offense keeps
+  // the default facing.
   readonly property bool facingRight: {
+    if (ballInGoal) return !ballInLeftGoal
     if (homeHasBall === null || homeHasBall === undefined) return true
     return !!homeHasBall === homeOnLeft
+  }
+  readonly property bool ballInLeftGoal: {
+    if (!ballInGoal) return false
+    var homeGoal = Number(yardLine) <= 0
+    return homeGoal === homeOnLeft
   }
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
   readonly property color rightZoneColor: homeOnLeft ? awayColor : homeColor
@@ -65,6 +83,11 @@ Item {
   }
   readonly property bool showKicker: showBall && (ballMode === "kickoff" || ballMode === "extraPoint")
   readonly property real spotCenterX: endMargin + endZoneWidth + (width - 2 * endMargin - 2 * endZoneWidth) * ballFromLeft
+  readonly property real ballSize: Math.round(Math.min(height * 0.32, Style.space(22)))
+  readonly property real endZoneLogoSize: Math.round(Math.min(endZoneWidth * 0.62, height * 0.46))
+  readonly property real goalCenterX: ballInLeftGoal
+    ? endMargin + endZoneWidth / 2
+    : width - endMargin - endZoneWidth / 2
 
   width: parent ? parent.width : Style.space(400)
   height: Style.space(72)
@@ -100,7 +123,7 @@ Item {
 
       LogoBadge {
         anchors.centerIn: parent
-        width: Math.round(Math.min(parent.width * 0.62, parent.height * 0.46))
+        width: root.endZoneLogoSize
         source: root.leftLogo
       }
     }
@@ -116,7 +139,7 @@ Item {
 
       LogoBadge {
         anchors.centerIn: parent
-        width: Math.round(Math.min(parent.width * 0.62, parent.height * 0.46))
+        width: root.endZoneLogoSize
         source: root.rightLogo
       }
     }
@@ -238,9 +261,9 @@ Item {
       objectName: "fieldBall"
       visible: root.showBall && !root.showKicker
       // A vertical anchor would drop the x binding, so both axes are explicit.
-      x: root.spotCenterX - width / 2
+      x: (root.ballInGoal ? root.goalCenterX : root.spotCenterX) - width / 2
       y: (parent.height - height) / 2
-      size: Math.round(Math.min(root.height * 0.32, Style.space(22)))
+      size: root.ballSize
       facingRight: root.facingRight
     }
 
