@@ -904,6 +904,7 @@ Ui.BarWidget {
           logo: panel.game.fieldLogo || ""
           homeLogo: (panel.game.home && panel.game.home.logo) || ""
           awayLogo: (panel.game.away && panel.game.away.logo) || ""
+          yardLine: panel.game.yardLine
         }
 
         Text {

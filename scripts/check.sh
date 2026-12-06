@@ -22,7 +22,7 @@ if [[ -n "$qml_lint" ]]; then
     --block-scope-var-declaration disable \
     -i "$omarchy_root/shell/Commons/qmldir" \
     -i "$omarchy_root/shell/Ui/qmldir" \
-    Field.qml Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml BarWidget.qml
+    Field.qml FieldBall.qml Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml BarWidget.qml
 else
   echo "qmllint was not found; skipped"
 fi

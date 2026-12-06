@@ -18,6 +18,7 @@ Item {
     awayColor: "#00274c"
     homeLogo: "https://example.test/home.png"
     awayLogo: "https://example.test/away.png"
+    yardLine: 25
   }
 
   Field {
@@ -30,6 +31,14 @@ Item {
     homeLogo: "https://example.test/home.png"
     awayLogo: "https://example.test/away.png"
     period: 2
+    yardLine: 25
+  }
+
+  Field {
+    id: pregameField
+    visible: false
+    width: parent.width
+    height: 72
   }
 
   Component.onCompleted: Qt.callLater(root.run)
@@ -41,6 +50,27 @@ Item {
       if ("text" in child && String(child.text).length) out.push(String(child.text))
       texts(child, out)
     }
+  }
+
+  function findNamed(item, name) {
+    if (!item) return null
+    if (item.objectName === name) return item
+    var kids = item.children || []
+    for (var i = 0; i < kids.length; i++) {
+      var found = findNamed(kids[i], name)
+      if (found) return found
+    }
+    return null
+  }
+
+  // The ball's center is on the yard line and halfway between the sidelines.
+  function ballPlaced(host) {
+    var ball = findNamed(host, "fieldBall")
+    if (!ball || !ball.visible || ball.width <= 0) return false
+    var centerX = ball.x + ball.width / 2
+    var centerY = ball.y + ball.height / 2
+    var spot = host.endMargin + host.endZoneWidth + (host.width - 2 * host.endMargin - 2 * host.endZoneWidth) * host.ballFromLeft
+    return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
   }
 
   function run() {
@@ -70,6 +100,13 @@ Item {
       && String(secondQuarterField.rightZoneColor) === String(secondQuarterField.homeColor)
       && secondQuarterField.leftLogo === secondQuarterField.awayLogo
       && secondQuarterField.rightLogo === secondQuarterField.homeLogo
+      && !pregameField.showBall
+      && field.showBall
+      && field.ballFromLeft === 0.25
+      && ballPlaced(field)
+      && secondQuarterField.showBall
+      && secondQuarterField.ballFromLeft === 0.75
+      && ballPlaced(secondQuarterField)
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }

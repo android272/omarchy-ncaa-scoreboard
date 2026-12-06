@@ -10,9 +10,9 @@ import qs.Commons
 // line. Each mark is shifted so the yard line falls between its two digits.
 // The midfield logo is the home team on its own field, or the event logo
 // when the game is played somewhere else. Each colored end zone carries
-// that team's logo, and the logos swap ends with the colors.
-// This is a first pass: the football marker and live drive highlighting
-// come later.
+// that team's logo, and the logos swap ends with the colors. The ball sits on
+// ESPN's yard line, measured from the home goal, and stays centered between
+// the sidelines. Red-zone shading comes later.
 Item {
   id: root
 
@@ -26,6 +26,8 @@ Item {
   property string logo: ""
   property string homeLogo: ""
   property string awayLogo: ""
+  // Yards from the home goal line toward the away goal line. Null hides the ball.
+  property var yardLine: null
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
@@ -37,6 +39,18 @@ Item {
   readonly property real endMargin: Style.space(16)
   readonly property real endZoneWidth: Math.max(Style.space(16), (width - 2 * endMargin) / 12)
   readonly property real yardLineWidth: Math.max(1, Math.round(height * 0.018))
+  readonly property bool showBall: {
+    if (yardLine === null || yardLine === undefined || yardLine === "") return false
+    var yl = Number(yardLine)
+    return !isNaN(yl) && yl >= 0
+  }
+  // Share of the 100 yards measured from the left goal line. The home goal
+  // swaps sides with the end-zone colors, and ESPN's yard line does not.
+  readonly property real ballFromLeft: {
+    if (!showBall) return 0
+    var fromHome = Math.min(100, Number(yardLine)) / 100
+    return homeOnLeft ? fromHome : 1 - fromHome
+  }
 
   width: parent ? parent.width : Style.space(400)
   height: Style.space(72)
@@ -204,6 +218,15 @@ Item {
       height: parent.height
       color: root.lineColor
       opacity: 0.55
+    }
+
+    FieldBall {
+      objectName: "fieldBall"
+      visible: root.showBall
+      // A vertical anchor would drop the x binding, so both axes are explicit.
+      x: root.endMargin + root.endZoneWidth + (root.width - 2 * root.endMargin - 2 * root.endZoneWidth) * root.ballFromLeft - width / 2
+      y: (parent.height - height) / 2
+      size: Math.round(Math.min(root.height * 0.32, Style.space(22)))
     }
 
     // Goalposts stand on the end line, at the back of each end zone.
