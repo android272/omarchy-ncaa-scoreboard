@@ -47,7 +47,7 @@ An [Omarchy](https://omarchy.org/) bar widget for college football. It shows a t
 For a preview without waiting for a real game, search for `test` in **Settings** and follow **Test Team**.
 
 - The scoreboard draws a random live game with two random teams and random stats.
-- Teams, scores, clock, down, distance, yard line, timeouts, possession, ranks, and records re-randomize every 30 seconds.
+- Teams, scores, clock, timeouts, possession, ranks, and records re-randomize every 8 seconds. The ball switches among a random scrimmage spot, a kickoff, an extra point, a field-goal attempt, and a touchdown.
 - It never calls the ESPN scoreboard feed, so it works offline.
 - Its Schedule tab stays empty.
 - If followed alongside real teams, test mode takes precedence.

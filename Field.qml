@@ -12,7 +12,8 @@ import qs.Commons
 // when the game is played somewhere else. Each colored end zone carries
 // that team's logo, and the logos swap ends with the colors. The ball sits on
 // ESPN's yard line, measured from the home goal, and stays centered between
-// the sidelines. Red-zone shading comes later.
+// the sidelines. A kickoff or extra point shows a kicker until the feed posts
+// the yard line where the kick was received. Red-zone shading comes later.
 Item {
   id: root
 
@@ -28,6 +29,8 @@ Item {
   property string awayLogo: ""
   // Yards from the home goal line toward the away goal line. Null hides the ball.
   property var yardLine: null
+  // "play" draws the football. "kickoff" and "extraPoint" draw a kicker.
+  property string ballMode: "play"
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
@@ -51,6 +54,8 @@ Item {
     var fromHome = Math.min(100, Number(yardLine)) / 100
     return homeOnLeft ? fromHome : 1 - fromHome
   }
+  readonly property bool showKicker: showBall && (ballMode === "kickoff" || ballMode === "extraPoint")
+  readonly property real spotCenterX: endMargin + endZoneWidth + (width - 2 * endMargin - 2 * endZoneWidth) * ballFromLeft
 
   width: parent ? parent.width : Style.space(400)
   height: Style.space(72)
@@ -222,11 +227,19 @@ Item {
 
     FieldBall {
       objectName: "fieldBall"
-      visible: root.showBall
+      visible: root.showBall && !root.showKicker
       // A vertical anchor would drop the x binding, so both axes are explicit.
-      x: root.endMargin + root.endZoneWidth + (root.width - 2 * root.endMargin - 2 * root.endZoneWidth) * root.ballFromLeft - width / 2
+      x: root.spotCenterX - width / 2
       y: (parent.height - height) / 2
       size: Math.round(Math.min(root.height * 0.32, Style.space(22)))
+    }
+
+    KickerMark {
+      objectName: "kickerMark"
+      visible: root.showKicker
+      x: root.spotCenterX - width / 2
+      y: (parent.height - height) / 2
+      size: Math.round(Math.min(root.height * 0.38, Style.space(26)))
     }
 
     // Goalposts stand on the end line, at the back of each end zone.

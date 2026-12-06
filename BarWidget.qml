@@ -58,7 +58,7 @@ Ui.BarWidget {
   }
   readonly property string barText: vertical || !teamIds || !teamIds.length ? "" : Scoreboard.barScoreText(game, now)
   readonly property int pollMs: {
-    if (Scoreboard.hasTestTeam(root.teamIds)) return 30000
+    if (Scoreboard.hasTestTeam(root.teamIds)) return 8000
     if (!game || game.phase === "live") return 15000
     if (game.phase === "pregame" && game.kickoff) {
       var delta = Date.parse(game.kickoff) - Date.now()
@@ -905,6 +905,7 @@ Ui.BarWidget {
           homeLogo: (panel.game.home && panel.game.home.logo) || ""
           awayLogo: (panel.game.away && panel.game.away.logo) || ""
           yardLine: panel.game.yardLine
+          ballMode: panel.game.ballMode || "play"
         }
 
         Text {

@@ -41,6 +41,15 @@ Item {
     height: 72
   }
 
+  Field {
+    id: kickoffField
+    y: 200
+    width: parent.width
+    height: 72
+    yardLine: 35
+    ballMode: "kickoff"
+  }
+
   Component.onCompleted: Qt.callLater(root.run)
 
   function texts(item, out) {
@@ -69,6 +78,17 @@ Item {
     if (!ball || !ball.visible || ball.width <= 0) return false
     var centerX = ball.x + ball.width / 2
     var centerY = ball.y + ball.height / 2
+    var spot = host.endMargin + host.endZoneWidth + (host.width - 2 * host.endMargin - 2 * host.endZoneWidth) * host.ballFromLeft
+    return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
+  }
+
+  function kickPlaced(host) {
+    var ball = findNamed(host, "fieldBall")
+    var kicker = findNamed(host, "kickerMark")
+    if (!ball || ball.visible) return false
+    if (!kicker || !kicker.visible || kicker.width <= 0) return false
+    var centerX = kicker.x + kicker.width / 2
+    var centerY = kicker.y + kicker.height / 2
     var spot = host.endMargin + host.endZoneWidth + (host.width - 2 * host.endMargin - 2 * host.endZoneWidth) * host.ballFromLeft
     return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
   }
@@ -107,6 +127,7 @@ Item {
       && secondQuarterField.showBall
       && secondQuarterField.ballFromLeft === 0.75
       && ballPlaced(secondQuarterField)
+      && kickPlaced(kickoffField)
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }

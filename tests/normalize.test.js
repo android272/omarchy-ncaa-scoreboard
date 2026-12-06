@@ -319,14 +319,52 @@ test("the test team generates a random live game", () => {
   assert.ok(state.home.timeouts >= 0 && state.home.timeouts <= 3);
   assert.ok(state.period >= 1 && state.period <= 4);
   assert.match(state.clock, /^\d{1,2}:\d{2}$/);
-  assert.ok(state.down >= 1 && state.down <= 4);
-  assert.ok(state.distance >= 1 && state.distance <= 15);
-  assert.ok(state.yardLine >= 1 && state.yardLine <= 99);
+  assert.ok(state.yardLine >= 0 && state.yardLine <= 100);
   assert.ok(state.possessionTeamId === state.home.id || state.possessionTeamId === state.away.id);
+  assert.ok(["play", "kickoff", "extraPoint", "fieldGoal"].includes(state.ballMode));
 
   assert.equal(hasTestTeam(["194", "test"]), true);
   assert.equal(hasTestTeam(["194"]), false);
   assert.equal(hasTestTeam(null), false);
+});
+
+test("the test team walks the ball through scrimmage and special teams", () => {
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) {
+    const state = testGame(new Date());
+    const kind = state.ballMode === "play" && (state.yardLine === 0 || state.yardLine === 100)
+      ? "touchdown"
+      : state.ballMode;
+    seen.add(kind);
+    const homeKicks = state.possessionTeamId === state.home.id;
+    if (kind === "play") {
+      assert.ok(state.down >= 1 && state.down <= 4);
+      assert.ok(state.distance >= 1 && state.distance <= 15);
+      assert.ok(state.yardLine >= 1 && state.yardLine <= 99);
+      assert.match(downLabel(state), /^[1-4](?:st|nd|rd|th) & /);
+    } else if (kind === "kickoff") {
+      assert.equal(state.down, null);
+      assert.equal(state.yardLine, homeKicks ? 35 : 65);
+      assert.match(downLabel(state), /^Kickoff at /);
+    } else if (kind === "extraPoint") {
+      assert.equal(state.down, null);
+      assert.equal(state.yardLine, homeKicks ? 97 : 3);
+      assert.match(downLabel(state), /^Extra point at /);
+    } else if (kind === "fieldGoal") {
+      assert.equal(state.down, 4);
+      assert.ok(state.distance >= 1 && state.distance <= 12);
+      if (homeKicks) assert.ok(state.yardLine >= 65 && state.yardLine <= 82);
+      else assert.ok(state.yardLine >= 18 && state.yardLine <= 35);
+      assert.match(downLabel(state), /^Field goal at /);
+    } else if (kind === "touchdown") {
+      assert.equal(state.down, null);
+      assert.equal(state.yardLine, homeKicks ? 100 : 0);
+      assert.equal(downLabel(state), "Touchdown");
+    }
+  }
+  for (const kind of ["play", "kickoff", "extraPoint", "fieldGoal", "touchdown"]) {
+    assert.equal(seen.has(kind), true, kind);
+  }
 });
 
 test("a numeric team id matches the string id on the event", () => {
@@ -472,6 +510,78 @@ test("down and distance of -1 become null while the yard line stays", () => {
   assert.equal(state.down, null);
   assert.equal(state.distance, null);
   assert.equal(state.yardLine, 65);
+  assert.equal(state.ballMode, "play");
+});
+
+test("a kickoff or extra point shows a kicker until the receive spot is posted", () => {
+  function kicked(situation, period, clock) {
+    return normalize({
+      events: [
+        game({
+          id: "kick",
+          date: "2026-11-14T17:00Z",
+          state: "in",
+          homeId: "194",
+          awayId: "77",
+          period: period ?? 2,
+          clock: clock ?? "8:00",
+          situation,
+        }),
+      ],
+    }, "194");
+  }
+
+  assert.equal(kicked({
+    down: 0,
+    distance: 0,
+    yardLine: 97,
+    downDistanceText: " & Goal at UCLA 3",
+  }).ballMode, "extraPoint");
+  assert.equal(kicked({ down: 0, distance: 0, yardLine: 3 }).ballMode, "extraPoint");
+  assert.equal(kicked({ down: 1, distance: 0, yardLine: 97 }).ballMode, "play");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 35,
+    lastPlay: { type: { text: "Rushing Touchdown" } },
+  }).ballMode, "kickoff");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 65,
+    lastPlay: { type: { text: "Field Goal Good" } },
+  }).ballMode, "kickoff");
+  assert.equal(kicked({
+    down: 1,
+    distance: 10,
+    yardLine: 35,
+    downDistanceText: "1st & 10 at OSU 35",
+  }).ballMode, "play");
+  const received = kicked({
+    down: 1,
+    distance: 10,
+    yardLine: 75,
+    lastPlay: { type: { text: "Kickoff" } },
+    downDistanceText: "1st & 10 at NU 25",
+  });
+  assert.equal(received.ballMode, "play");
+  assert.equal(received.yardLine, 75);
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 65,
+  }, 3, "2:48").ballMode, "play");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 35,
+  }, 1, "15:00").ballMode, "kickoff");
+  assert.equal(kicked({
+    down: -1,
+    distance: -1,
+    yardLine: 100,
+    lastPlay: { type: { text: "Rushing Touchdown" } },
+  }).ballMode, "play");
 });
 
 test("a distance of 0 stays when the down is real", () => {

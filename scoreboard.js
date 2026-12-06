@@ -59,7 +59,7 @@ function openView(settings, teamIds) {
 }
 
 // A hidden test team. Following it skips the feed and draws a random live game
-// that the widget refreshes every 30 seconds.
+// that the widget refreshes every 8 seconds.
 var TEST_TEAM_ID = "test";
 
 var TEST_TEAMS = [
@@ -130,8 +130,7 @@ function testGame(now) {
   var period = randomInt(1, 4);
   var quarters = ["", "1st", "2nd", "3rd", "4th"];
   var clock = randomInt(0, 14) + ":" + pad2(randomInt(0, 59));
-  var possessionHome = Math.random() < 0.5;
-  var yardLine = randomInt(1, 99);
+  var spot = testSituation(homeTeam, awayTeam);
 
   return {
     teamId: TEST_TEAM_ID,
@@ -142,14 +141,73 @@ function testGame(now) {
     period: period,
     clock: clock,
     detail: clock + " - " + quarters[period],
-    down: randomInt(1, 4),
-    distance: randomInt(1, 15),
-    yardLine: yardLine,
-    isRedZone: possessionHome ? yardLine >= 80 : yardLine <= 20,
-    possessionTeamId: possessionHome ? homeTeam.id : awayTeam.id,
+    down: spot.down,
+    distance: spot.distance,
+    yardLine: spot.yardLine,
+    ballMode: spot.ballMode,
+    isRedZone: spot.isRedZone,
+    possessionTeamId: spot.possessionTeamId,
     fieldLogo: "https://a.espncdn.com/i/teamlogos/ncaa/500/" + homeTeam.id + ".png",
     home: testSide(homeTeam, randomInt(0, 48), randomInt(0, 3), randomRank()),
     away: testSide(awayTeam, randomInt(0, 48), randomInt(0, 3), randomRank())
+  };
+}
+
+// Each refresh is one moment in a game: a scrimmage at a random yard line, a
+// kickoff, an extra point, a field-goal attempt, or a touchdown on the goal line.
+function testSituation(homeTeam, awayTeam) {
+  var kind = randomPick(["play", "play", "kickoff", "extraPoint", "fieldGoal", "touchdown"]);
+  var homeHasIt = Math.random() < 0.5;
+  var offenseId = homeHasIt ? homeTeam.id : awayTeam.id;
+  if (kind === "kickoff") {
+    return {
+      down: null,
+      distance: null,
+      yardLine: homeHasIt ? 35 : 65,
+      ballMode: "kickoff",
+      isRedZone: false,
+      possessionTeamId: offenseId,
+    };
+  }
+  if (kind === "extraPoint") {
+    return {
+      down: null,
+      distance: null,
+      yardLine: homeHasIt ? 97 : 3,
+      ballMode: "extraPoint",
+      isRedZone: false,
+      possessionTeamId: offenseId,
+    };
+  }
+  if (kind === "fieldGoal") {
+    var toGoal = randomInt(18, 35);
+    return {
+      down: 4,
+      distance: randomInt(1, 12),
+      yardLine: homeHasIt ? 100 - toGoal : toGoal,
+      ballMode: "fieldGoal",
+      isRedZone: true,
+      possessionTeamId: offenseId,
+    };
+  }
+  if (kind === "touchdown") {
+    return {
+      down: null,
+      distance: null,
+      yardLine: homeHasIt ? 100 : 0,
+      ballMode: "play",
+      isRedZone: false,
+      possessionTeamId: offenseId,
+    };
+  }
+  var yardLine = randomInt(1, 99);
+  return {
+    down: randomInt(1, 4),
+    distance: randomInt(1, 15),
+    yardLine: yardLine,
+    ballMode: "play",
+    isRedZone: homeHasIt ? yardLine >= 80 : yardLine <= 20,
+    possessionTeamId: offenseId,
   };
 }
 
@@ -183,6 +241,7 @@ function normalize(payload, teamId) {
     down: down.down,
     distance: down.distance,
     yardLine: yardLineOf(situation),
+    ballMode: kickMode(competition),
     isRedZone: !!(situation && situation.isRedZone === true),
     possessionTeamId: possessionId(situation),
     fieldLogo: fieldMark(competition, home),
@@ -192,11 +251,18 @@ function normalize(payload, teamId) {
 }
 
 function downLabel(state) {
-  if (!state || state.down == null) return "";
+  if (!state) return "";
+  var spot = fieldSpot(state.yardLine, state.home && state.home.abbr, state.away && state.away.abbr);
+  if (state.ballMode === "kickoff") return spot ? "Kickoff at " + spot.label : "Kickoff";
+  if (state.ballMode === "extraPoint") return spot ? "Extra point at " + spot.label : "Extra point";
+  if (state.ballMode === "fieldGoal") return spot ? "Field goal at " + spot.label : "Field goal";
+  if (state.down == null) {
+    if (state.yardLine === 0 || state.yardLine === 100) return "Touchdown";
+    return "";
+  }
   var names = ["", "1st", "2nd", "3rd", "4th"];
   var name = names[state.down] || (state.down + "th");
   var distance = state.distance === 0 ? "Goal" : (state.distance == null ? "" : String(state.distance));
-  var spot = fieldSpot(state.yardLine, state.home && state.home.abbr, state.away && state.away.abbr);
   var line = name + (distance ? " & " + distance : "");
   if (spot) line += " at " + spot.label;
   return line;
@@ -291,6 +357,7 @@ function emptyState(teamId) {
     down: null,
     distance: null,
     yardLine: null,
+    ballMode: "play",
     isRedZone: false,
     possessionTeamId: null,
     fieldLogo: null,
@@ -551,6 +618,68 @@ function yardLineOf(situation) {
   const yardLine = toCount(situation && situation.yardLine);
   if (yardLine == null || yardLine < 0) return null;
   return yardLine;
+}
+
+// "kickoff" and "extraPoint" replace the football with a kicker. Anything else,
+// including a between-plays pause at the 35, stays "play" so the football can
+// sit on the reported yard line.
+function kickMode(competition) {
+  const situation = competition && competition.situation;
+  if (!situation || yardLineOf(situation) == null) return "play";
+  if (isExtraPoint(situation)) return "extraPoint";
+  if (isKickoff(situation, competition && competition.status)) return "kickoff";
+  return "play";
+}
+
+// The try is snapped from the 3. ESPN marks that spot with down 0 and distance
+// 0, and the down-and-distance text has a blank down (" & Goal at IU 3").
+function isExtraPoint(situation) {
+  const yardLine = yardLineOf(situation);
+  if (yardLine !== 3 && yardLine !== 97) return false;
+  const down = toCount(situation.down);
+  const distance = toCount(situation.distance);
+  if (down === 0 && (distance === 0 || distance == null)) return true;
+  const label = spotLabel(situation);
+  if (/extra point/i.test(label)) return true;
+  return /^\s*&\s*goal\b/i.test(label);
+}
+
+// A kickoff is spotted on the kicking team's 35 (yard line 35 or 65). The same
+// numbers are an ordinary scrimmage once a down is live, and a between-plays
+// pause unless the last play was a score or the half is just starting.
+function isKickoff(situation, status) {
+  const yardLine = yardLineOf(situation);
+  if (yardLine !== 35 && yardLine !== 65) return false;
+  const down = toCount(situation.down);
+  if (down != null && down >= 1) return false;
+  if (/kickoff/i.test(spotLabel(situation))) return true;
+  const play = lastPlayType(situation);
+  if (/touchdown|field goal|safety/i.test(play)) return true;
+  if (/kickoff/i.test(play)) return true;
+  return !play && isOpeningKick(status);
+}
+
+function isOpeningKick(status) {
+  const period = toCount(status && status.period);
+  const clock = status && status.displayClock;
+  return (period === 1 || period === 3)
+    && typeof clock === "string"
+    && clock.indexOf("15:00") === 0;
+}
+
+function spotLabel(situation) {
+  return [situation.downDistanceText, situation.shortDownDistanceText, situation.possessionText]
+    .filter((part) => typeof part === "string")
+    .join(" ");
+}
+
+function lastPlayType(situation) {
+  const last = situation && situation.lastPlay;
+  if (!last) return "";
+  const type = last.type;
+  if (typeof type === "string") return type;
+  if (type && typeof type.text === "string") return type.text;
+  return "";
 }
 
 function possessionId(situation) {
