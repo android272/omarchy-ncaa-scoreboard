@@ -3,12 +3,14 @@ import qs.Commons
 
 // The football field under the scoreboard. The end zones are painted in the
 // teams' colors and the teams swap ends each quarter. A strip of turf past
-// each end line holds the goalposts. The yard markers run
+// each end line holds the goalposts. The team logos are centered in the end
+// zones, and a post may overlap its logo. The yard markers run
 // 10, 20, 30, 40, 50, 40, 30, 20, 10 along both sidelines; the top row is the
 // bottom row flipped vertically, and the arrows point toward the nearest goal
 // line. Each mark is shifted so the yard line falls between its two digits.
 // The midfield logo is the home team on its own field, or the event logo
-// when the game is played somewhere else.
+// when the game is played somewhere else. Each colored end zone carries
+// that team's logo, and the logos swap ends with the colors.
 // This is a first pass: the football marker and live drive highlighting
 // come later.
 Item {
@@ -22,10 +24,14 @@ Item {
   property color goalColor: "#f4c542"
   property int period: 0
   property string logo: ""
+  property string homeLogo: ""
+  property string awayLogo: ""
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
   readonly property color rightZoneColor: homeOnLeft ? awayColor : homeColor
+  readonly property string leftLogo: homeOnLeft ? homeLogo : awayLogo
+  readonly property string rightLogo: homeOnLeft ? awayLogo : homeLogo
   // Grass beyond the end line, wide enough for a goalpost centered on that line
   // with a little turf still showing behind the uprights.
   readonly property real endMargin: Style.space(16)
@@ -63,6 +69,12 @@ Item {
       anchors.bottom: parent.bottom
       width: root.endZoneWidth
       color: root.leftZoneColor
+
+      LogoBadge {
+        anchors.centerIn: parent
+        width: Math.round(Math.min(parent.width * 0.62, parent.height * 0.46))
+        source: root.leftLogo
+      }
     }
 
     Rectangle {
@@ -73,6 +85,12 @@ Item {
       anchors.bottom: parent.bottom
       width: root.endZoneWidth
       color: root.rightZoneColor
+
+      LogoBadge {
+        anchors.centerIn: parent
+        width: Math.round(Math.min(parent.width * 0.62, parent.height * 0.46))
+        source: root.rightLogo
+      }
     }
 
     Item {
@@ -188,8 +206,7 @@ Item {
       opacity: 0.55
     }
 
-    // Goalposts stand on the end line, at the back of each end zone. The little
-    // uprights are only a hint at this size.
+    // Goalposts stand on the end line, at the back of each end zone.
     Repeater {
       model: 2
 

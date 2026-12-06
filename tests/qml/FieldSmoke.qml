@@ -16,6 +16,8 @@ Item {
     height: 72
     homeColor: "#ba0c2f"
     awayColor: "#00274c"
+    homeLogo: "https://example.test/home.png"
+    awayLogo: "https://example.test/away.png"
   }
 
   Field {
@@ -25,6 +27,8 @@ Item {
     height: 72
     homeColor: "#ba0c2f"
     awayColor: "#00274c"
+    homeLogo: "https://example.test/home.png"
+    awayLogo: "https://example.test/away.png"
     period: 2
   }
 
@@ -59,9 +63,13 @@ Item {
       && field.homeOnLeft
       && String(field.leftZoneColor) === String(field.homeColor)
       && String(field.rightZoneColor) === String(field.awayColor)
+      && field.leftLogo === field.homeLogo
+      && field.rightLogo === field.awayLogo
       && !secondQuarterField.homeOnLeft
       && String(secondQuarterField.leftZoneColor) === String(secondQuarterField.awayColor)
       && String(secondQuarterField.rightZoneColor) === String(secondQuarterField.homeColor)
+      && secondQuarterField.leftLogo === secondQuarterField.awayLogo
+      && secondQuarterField.rightLogo === secondQuarterField.homeLogo
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }
