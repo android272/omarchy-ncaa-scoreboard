@@ -13,7 +13,8 @@ import qs.Commons
 // that team's logo, and the logos swap ends with the colors. The ball sits on
 // ESPN's yard line, measured from the home goal, and stays centered between
 // the sidelines. A kickoff or extra point shows a kicker until the feed posts
-// the yard line where the kick was received. Red-zone shading comes later.
+// the yard line where the kick was received. The football's point and the
+// kicker face the goal that team is attacking. Red-zone shading comes later.
 Item {
   id: root
 
@@ -31,8 +32,16 @@ Item {
   property var yardLine: null
   // "play" draws the football. "kickoff" and "extraPoint" draw a kicker.
   property string ballMode: "play"
+  // True when the home team has the ball. Null keeps the icons pointing right.
+  property var homeHasBall: null
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
+  // Home on the left is driving toward the right goal. An unknown offense
+  // keeps the default facing.
+  readonly property bool facingRight: {
+    if (homeHasBall === null || homeHasBall === undefined) return true
+    return !!homeHasBall === homeOnLeft
+  }
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
   readonly property color rightZoneColor: homeOnLeft ? awayColor : homeColor
   readonly property string leftLogo: homeOnLeft ? homeLogo : awayLogo
@@ -232,6 +241,7 @@ Item {
       x: root.spotCenterX - width / 2
       y: (parent.height - height) / 2
       size: Math.round(Math.min(root.height * 0.32, Style.space(22)))
+      facingRight: root.facingRight
     }
 
     KickerMark {
@@ -240,6 +250,7 @@ Item {
       x: root.spotCenterX - width / 2
       y: (parent.height - height) / 2
       size: Math.round(Math.min(root.height * 0.38, Style.space(26)))
+      facingRight: root.facingRight
     }
 
     // Goalposts stand on the end line, at the back of each end zone.

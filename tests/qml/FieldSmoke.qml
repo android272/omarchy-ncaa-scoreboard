@@ -93,6 +93,16 @@ Item {
     return Math.abs(centerX - spot) <= 1 && Math.abs(centerY - host.height / 2) <= 1
   }
 
+  // The icon's facing matches the field: toward the goal the offense attacks.
+  function facingMatches(host, homeHasBall) {
+    host.homeHasBall = homeHasBall
+    var expect = homeHasBall === null || homeHasBall === undefined ? true : !!homeHasBall === host.homeOnLeft
+    if (host.facingRight !== expect) return false
+    var ball = findNamed(host, "fieldBall")
+    var kicker = findNamed(host, "kickerMark")
+    return !!ball && ball.facingRight === expect && !!kicker && kicker.facingRight === expect
+  }
+
   function run() {
     var found = []
     texts(field, found)
@@ -103,6 +113,16 @@ Item {
       for (var i = 0; i < list.length; i++) if (list[i] === value) n++
       return n
     }
+
+    var facingOk = field.facingRight
+      && secondQuarterField.facingRight
+      && kickoffField.facingRight
+      && facingMatches(field, true)
+      && facingMatches(field, false)
+      && facingMatches(secondQuarterField, true)
+      && facingMatches(secondQuarterField, false)
+      && facingMatches(kickoffField, true)
+      && facingMatches(kickoffField, false)
 
     root.contentOk = field.width === root.width
       && field.height === 72
@@ -128,6 +148,7 @@ Item {
       && secondQuarterField.ballFromLeft === 0.75
       && ballPlaced(secondQuarterField)
       && kickPlaced(kickoffField)
+      && facingOk
     for (var i = 0; i < expected.length; i++) {
       if (countOf(found, expected[i]) !== 2) root.contentOk = false
     }
@@ -136,6 +157,7 @@ Item {
       + " endZone=" + Math.round(field.endZoneWidth)
       + " endMargin=" + Math.round(field.endMargin)
       + " swapped=" + !secondQuarterField.homeOnLeft
+      + " facingOk=" + facingOk
       + " contentOk=" + root.contentOk)
     if (root.contentOk)
       console.log("FieldSmoke: OK")
