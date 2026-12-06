@@ -147,6 +147,7 @@ function testGame(now) {
     yardLine: yardLine,
     isRedZone: possessionHome ? yardLine >= 80 : yardLine <= 20,
     possessionTeamId: possessionHome ? homeTeam.id : awayTeam.id,
+    fieldLogo: "https://a.espncdn.com/i/teamlogos/ncaa/500/" + homeTeam.id + ".png",
     home: testSide(homeTeam, randomInt(0, 48), randomInt(0, 3), randomRank()),
     away: testSide(awayTeam, randomInt(0, 48), randomInt(0, 3), randomRank())
   };
@@ -184,6 +185,7 @@ function normalize(payload, teamId) {
     yardLine: yardLineOf(situation),
     isRedZone: !!(situation && situation.isRedZone === true),
     possessionTeamId: possessionId(situation),
+    fieldLogo: fieldMark(competition, home),
     home,
     away,
   };
@@ -291,6 +293,7 @@ function emptyState(teamId) {
     yardLine: null,
     isRedZone: false,
     possessionTeamId: null,
+    fieldLogo: null,
     home: null,
     away: null,
   };
@@ -344,6 +347,106 @@ function eventState(event) {
   const competition = event && event.competitions && event.competitions[0];
   const type = competition && competition.status && competition.status.type;
   return type && type.state;
+}
+
+// ESPN file names are not the conference slugs (big_ten.png, not big-ten).
+var CONFERENCE_LOGO = {
+  "1": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/acc.png",
+  "4": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/big_12.png",
+  "5": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/big_ten.png",
+  "8": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/sec.png",
+  "9": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/pac_12.png",
+  "12": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/conference_usa.png",
+  "15": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/mid_american.png",
+  "17": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/mountain_west.png",
+  "37": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/sun_belt.png",
+  "151": "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/american.png",
+};
+
+// Midfield mark: the home logo on that team's field. Anywhere else, the event
+// logo from the feed, or the conference logo for a championship.
+function fieldMark(competition, home) {
+  const homeLogo = (home && home.logo) || "";
+  if (onHomeField(competition)) return homeLogo || null;
+  const noteLogo = logoFromNotes(competition && competition.notes);
+  if (noteLogo) return noteLogo;
+  if (!isChampionship(competition)) return null;
+  const conferenceId = sharedConferenceId(competition);
+  return (conferenceId && CONFERENCE_LOGO[conferenceId]) || null;
+}
+
+function onHomeField(competition) {
+  const home = homeCompetitor(competition);
+  const gameVenue = venueId(competition && competition.venue);
+  const homeVenue = venueId(home && home.team && home.team.venue);
+  if (gameVenue && homeVenue) return gameVenue === homeVenue;
+  return !(competition && competition.neutralSite === true);
+}
+
+function homeCompetitor(competition) {
+  const rows = (competition && competition.competitors) || [];
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i] && rows[i].homeAway === "home") return rows[i];
+  }
+  return null;
+}
+
+function venueId(venue) {
+  if (venue == null || venue === "") return "";
+  if (typeof venue === "string" || typeof venue === "number") return String(venue);
+  if (venue.id == null || venue.id === "") return "";
+  return String(venue.id);
+}
+
+function isChampionship(competition) {
+  const type = competition && competition.type;
+  const label = type && (type.abbreviation || type.text || type.slug || "");
+  if (typeof label === "string" && /championship/i.test(label)) return true;
+  const notes = competition && competition.notes;
+  if (!Array.isArray(notes)) return false;
+  for (let i = 0; i < notes.length; i++) {
+    const headline = notes[i] && notes[i].headline;
+    if (typeof headline === "string" && /championship/i.test(headline)) return true;
+  }
+  return false;
+}
+
+function sharedConferenceId(competition) {
+  const rows = (competition && competition.competitors) || [];
+  let homeId = "";
+  let awayId = "";
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row) continue;
+    const id = row.team && row.team.conferenceId;
+    const text = id == null || id === "" ? "" : String(id);
+    if (row.homeAway === "home") homeId = text;
+    if (row.homeAway === "away") awayId = text;
+  }
+  if (!homeId || homeId !== awayId) return "";
+  return homeId;
+}
+
+function logoFromNotes(notes) {
+  if (!Array.isArray(notes)) return "";
+  for (let i = 0; i < notes.length; i++) {
+    const href = logoHref(notes[i] && notes[i].logo) || logoHref(notes[i] && notes[i].logos);
+    if (href) return href;
+  }
+  return "";
+}
+
+function logoHref(value) {
+  if (typeof value === "string" && value) return value;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const href = logoHref(value[i]);
+      if (href) return href;
+    }
+    return "";
+  }
+  if (value && typeof value.href === "string" && value.href) return value.href;
+  return "";
 }
 
 function teamSide(competitors, side) {

@@ -6,7 +6,10 @@ import qs.Commons
 // each end line holds the goalposts. The yard markers run
 // 10, 20, 30, 40, 50, 40, 30, 20, 10 along both sidelines; the top row is the
 // bottom row flipped vertically, and the arrows point toward the nearest goal
-// line. This is a first pass: the football marker and live drive highlighting
+// line. Each mark is shifted so the yard line falls between its two digits.
+// The midfield logo is the home team on its own field, or the event logo
+// when the game is played somewhere else.
+// This is a first pass: the football marker and live drive highlighting
 // come later.
 Item {
   id: root
@@ -18,6 +21,7 @@ Item {
   property color lineColor: "#f4f7f3"
   property color goalColor: "#f4c542"
   property int period: 0
+  property string logo: ""
 
   readonly property bool homeOnLeft: period <= 0 || period % 2 === 1
   readonly property color leftZoneColor: homeOnLeft ? homeColor : awayColor
@@ -34,6 +38,12 @@ Item {
   function markerLabel(index) {
     var labels = ["<10", "<20", "<30", "<40", "50", "40>", "30>", "20>", "10>"]
     return labels[index] || ""
+  }
+
+  // The glyphs that sit to the left of the yard line: <1|0, 5|0, 4|0>.
+  function markerLeft(index) {
+    var left = ["<1", "<2", "<3", "<4", "5", "4", "3", "2", "1"]
+    return left[index] || ""
   }
 
   Rectangle {
@@ -91,9 +101,20 @@ Item {
         delegate: Item {
           required property int index
           readonly property int lineNumber: index + 1
+          // Move the centered label so the boundary after markerLeft lands on
+          // the yard line instead of the middle character.
+          readonly property real splitOffset: bottomMarker.width / 2 - leftOfLine.advanceWidth
           x: playingField.width * lineNumber / 10 - width / 2
           width: Style.space(34)
           height: playingField.height
+
+          TextMetrics {
+            id: leftOfLine
+            font.family: bottomMarker.font.family
+            font.pixelSize: bottomMarker.font.pixelSize
+            font.bold: bottomMarker.font.bold
+            text: root.markerLeft(index)
+          }
 
           Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -106,6 +127,7 @@ Item {
           Text {
             id: bottomMarker
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: splitOffset
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Style.space(2)
             text: root.markerLabel(index)
@@ -119,6 +141,7 @@ Item {
           Text {
             id: topMarker
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: splitOffset
             anchors.top: parent.top
             anchors.topMargin: Style.space(2)
             text: bottomMarker.text
@@ -134,6 +157,18 @@ Item {
             }
           }
         }
+      }
+
+      Image {
+        anchors.centerIn: parent
+        width: Math.round(Math.min(parent.height * 0.42, Style.space(32)))
+        height: width
+        source: root.logo
+        visible: root.logo !== ""
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        smooth: true
+        mipmap: true
       }
     }
 

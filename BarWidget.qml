@@ -901,6 +901,7 @@ Ui.BarWidget {
           homeColor: panel.sectionFill(panel.game.home.color)
           awayColor: panel.sectionFill(panel.game.away.color)
           period: panel.game.period == null ? 0 : panel.game.period
+          logo: panel.game.fieldLogo || ""
         }
 
         Text {

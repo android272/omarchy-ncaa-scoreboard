@@ -52,6 +52,10 @@ function game(options) {
           type: { state: options.state, shortDetail: options.detail ?? options.state },
         },
         situation,
+        neutralSite: options.neutralSite === true,
+        ...(options.venueId ? { venue: { id: options.venueId } } : {}),
+        ...(options.notes ? { notes: options.notes } : {}),
+        ...(options.competitionType ? { type: options.competitionType } : {}),
         competitors: [
           {
             homeAway: "home",
@@ -62,6 +66,8 @@ function game(options) {
               displayName: options.homeName ?? "Home",
               color: options.homeColor ?? "111111",
               logo: options.homeLogo ?? "https://example.test/home.png",
+              ...(options.homeConferenceId ? { conferenceId: options.homeConferenceId } : {}),
+              ...(options.homeVenueId ? { venue: { id: options.homeVenueId } } : {}),
             },
           },
           {
@@ -73,6 +79,8 @@ function game(options) {
               displayName: options.awayName ?? "Away",
               color: options.awayColor ?? "222222",
               logo: options.awayLogo ?? "https://example.test/away.png",
+              ...(options.awayConferenceId ? { conferenceId: options.awayConferenceId } : {}),
+              ...(options.awayVenueId ? { venue: { id: options.awayVenueId } } : {}),
             },
           },
         ],
@@ -119,6 +127,7 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
   assert.equal(state.yardLine, 65);
   assert.equal(state.isRedZone, false);
   assert.equal(state.possessionTeamId, null);
+  assert.equal(state.fieldLogo, "https://a.espncdn.com/i/teamlogos/ncaa/500/194.png");
   assert.deepEqual(plain(state.home), {
     id: "194",
     abbr: "OSU",
@@ -141,6 +150,75 @@ test("live Ohio State fixture keeps the score and drops a negative down", () => 
     record: "6-4",
     timeouts: 2,
   });
+});
+
+test("the midfield logo is the home team at home and the event mark anywhere else", () => {
+  const homeLogo = "https://example.test/home.png";
+  const atHome = normalize({
+    events: [game({
+      id: "home-field",
+      state: "in",
+      homeId: "84",
+      awayId: "26",
+      venueId: "3604",
+      homeVenueId: "3604",
+      neutralSite: false,
+      notes: [{ type: "event", headline: "American Championship" }],
+      homeConferenceId: "151",
+      awayConferenceId: "151",
+    })],
+  }, "84");
+  assert.equal(atHome.fieldLogo, homeLogo);
+
+  const championship = normalize({
+    events: [game({
+      id: "title",
+      state: "in",
+      homeId: "84",
+      awayId: "26",
+      venueId: "3812",
+      homeVenueId: "3830",
+      neutralSite: true,
+      competitionType: { abbreviation: "Conference Championship" },
+      notes: [{ type: "event", headline: "Big Ten Championship" }],
+      homeConferenceId: "5",
+      awayConferenceId: "5",
+    })],
+  }, "84");
+  assert.equal(championship.fieldLogo, "https://a.espncdn.com/i/teamlogos/ncaa_conf/500/big_ten.png");
+
+  const bowl = normalize({
+    events: [game({
+      id: "bowl",
+      state: "in",
+      homeId: "99",
+      awayId: "248",
+      venueId: "3891",
+      homeVenueId: "3830",
+      neutralSite: true,
+      competitionType: { abbreviation: "Bowl Game" },
+      notes: [{ type: "event", headline: "Texas Bowl", logo: "https://example.test/texas-bowl.png" }],
+      homeConferenceId: "8",
+      awayConferenceId: "4",
+    })],
+  }, "99");
+  assert.equal(bowl.fieldLogo, "https://example.test/texas-bowl.png");
+
+  const unnamedBowl = normalize({
+    events: [game({
+      id: "plain-bowl",
+      state: "in",
+      homeId: "99",
+      awayId: "248",
+      venueId: "3891",
+      homeVenueId: "3830",
+      neutralSite: true,
+      notes: [{ type: "event", headline: "Texas Bowl" }],
+      homeConferenceId: "8",
+      awayConferenceId: "4",
+    })],
+  }, "99");
+  assert.equal(unnamedBowl.fieldLogo, null);
 });
 
 test("team ranks come from the scoreboard feed and format as #n", () => {
