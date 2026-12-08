@@ -1,0 +1,699 @@
+{
+  "header": {
+    "id": "401869545",
+    "competitions": [
+      {
+        "broadcasts": [
+          {
+            "type": {
+              "id": "1",
+              "shortName": "TV"
+            },
+            "market": {
+              "id": "1",
+              "type": "National"
+            },
+            "media": {
+              "shortName": "ABC"
+            },
+            "lang": "en",
+            "region": "us",
+            "isNational": true
+          }
+        ],
+        "competitors": [
+          {
+            "homeAway": "away",
+            "score": "17",
+            "linescores": [
+              {
+                "displayValue": "3"
+              },
+              {
+                "displayValue": "7"
+              },
+              {
+                "displayValue": "0"
+              },
+              {
+                "displayValue": "7"
+              }
+            ],
+            "team": {
+              "id": "251",
+              "abbreviation": "TEX",
+              "displayName": "Texas Longhorns"
+            }
+          },
+          {
+            "homeAway": "home",
+            "score": "34",
+            "linescores": [
+              {
+                "displayValue": "10"
+              },
+              {
+                "displayValue": "14"
+              },
+              {
+                "displayValue": "0"
+              },
+              {
+                "displayValue": "10"
+              }
+            ],
+            "team": {
+              "id": "61",
+              "abbreviation": "UGA",
+              "displayName": "Georgia Bulldogs"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "gameInfo": {
+    "venue": {
+      "fullName": "Mercedes-Benz Stadium",
+      "address": {
+        "city": "Atlanta"
+      }
+    }
+  },
+  "scoringPlays": [
+    {
+      "period": {
+        "number": 1
+      },
+      "clock": {
+        "displayValue": "8:52"
+      },
+      "text": "Sacovie White-Helton 56 Yd Punt Return (Peyton Woodring Kick)",
+      "awayScore": 0,
+      "homeScore": 7,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "period": {
+        "number": 1
+      },
+      "clock": {
+        "displayValue": "4:13"
+      },
+      "text": "Peyton Woodring 47 Yd Field Goal  ",
+      "awayScore": 0,
+      "homeScore": 10,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "FG"
+      }
+    },
+    {
+      "period": {
+        "number": 1
+      },
+      "clock": {
+        "displayValue": "1:55"
+      },
+      "text": "Gianni Spetic 40 Yd Field Goal  ",
+      "awayScore": 3,
+      "homeScore": 10,
+      "team": {
+        "id": "251",
+        "abbreviation": "TEX"
+      },
+      "scoringType": {
+        "abbreviation": "FG"
+      }
+    },
+    {
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "displayValue": "11:37"
+      },
+      "text": "Gunner Stockton 4 Yd Run (Peyton Woodring Kick)",
+      "awayScore": 3,
+      "homeScore": 17,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "displayValue": "10:51"
+      },
+      "text": "Ethan Barbour 6 Yd pass from Gunner Stockton (Peyton Woodring Kick)",
+      "awayScore": 3,
+      "homeScore": 24,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "displayValue": "0:08"
+      },
+      "text": "Arch Manning 20 Yd Run (Gianni Spetic Kick)",
+      "awayScore": 10,
+      "homeScore": 24,
+      "team": {
+        "id": "251",
+        "abbreviation": "TEX"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "period": {
+        "number": 4
+      },
+      "clock": {
+        "displayValue": "10:49"
+      },
+      "text": "Ryan Wingo 20 Yd pass from Arch Manning (Gianni Spetic Kick)",
+      "awayScore": 17,
+      "homeScore": 24,
+      "team": {
+        "id": "251",
+        "abbreviation": "TEX"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "period": {
+        "number": 4
+      },
+      "clock": {
+        "displayValue": "5:02"
+      },
+      "text": "Peyton Woodring 29 Yd Field Goal  ",
+      "awayScore": 17,
+      "homeScore": 27,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "FG"
+      }
+    },
+    {
+      "period": {
+        "number": 4
+      },
+      "clock": {
+        "displayValue": "1:45"
+      },
+      "text": "Dwight Phillips Jr. 9 Yd Run (Peyton Woodring Kick)",
+      "awayScore": 17,
+      "homeScore": 34,
+      "team": {
+        "id": "61",
+        "abbreviation": "UGA"
+      },
+      "scoringType": {
+        "abbreviation": "TD"
+      }
+    }
+  ],
+  "boxscore": {
+    "teams": [
+      {
+        "homeAway": "away",
+        "team": {
+          "id": "251",
+          "abbreviation": "TEX"
+        },
+        "statistics": [
+          {
+            "name": "firstDowns",
+            "displayValue": "16"
+          },
+          {
+            "name": "thirdDownEff",
+            "displayValue": "5-14"
+          },
+          {
+            "name": "fourthDownEff",
+            "displayValue": "1-4"
+          },
+          {
+            "name": "totalYards",
+            "displayValue": "289"
+          },
+          {
+            "name": "netPassingYards",
+            "displayValue": "194"
+          },
+          {
+            "name": "completionAttempts",
+            "displayValue": "20/37"
+          },
+          {
+            "name": "yardsPerPass",
+            "displayValue": "5.2"
+          },
+          {
+            "name": "rushingYards",
+            "displayValue": "95"
+          },
+          {
+            "name": "rushingAttempts",
+            "displayValue": "27"
+          },
+          {
+            "name": "yardsPerRushAttempt",
+            "displayValue": "3.5"
+          },
+          {
+            "name": "totalPenaltiesYards",
+            "displayValue": "6-45"
+          },
+          {
+            "name": "turnovers",
+            "displayValue": "2"
+          },
+          {
+            "name": "fumblesLost",
+            "displayValue": "1"
+          },
+          {
+            "name": "interceptions",
+            "displayValue": "1"
+          },
+          {
+            "name": "possessionTime",
+            "displayValue": "21:47"
+          }
+        ]
+      },
+      {
+        "homeAway": "home",
+        "team": {
+          "id": "61",
+          "abbreviation": "UGA"
+        },
+        "statistics": [
+          {
+            "name": "firstDowns",
+            "displayValue": "20"
+          },
+          {
+            "name": "thirdDownEff",
+            "displayValue": "6-14"
+          },
+          {
+            "name": "fourthDownEff",
+            "displayValue": "1-2"
+          },
+          {
+            "name": "totalYards",
+            "displayValue": "397"
+          },
+          {
+            "name": "netPassingYards",
+            "displayValue": "255"
+          },
+          {
+            "name": "completionAttempts",
+            "displayValue": "20/25"
+          },
+          {
+            "name": "yardsPerPass",
+            "displayValue": "10.2"
+          },
+          {
+            "name": "rushingYards",
+            "displayValue": "142"
+          },
+          {
+            "name": "rushingAttempts",
+            "displayValue": "44"
+          },
+          {
+            "name": "yardsPerRushAttempt",
+            "displayValue": "3.2"
+          },
+          {
+            "name": "totalPenaltiesYards",
+            "displayValue": "5-66"
+          },
+          {
+            "name": "turnovers",
+            "displayValue": "1"
+          },
+          {
+            "name": "fumblesLost",
+            "displayValue": "1"
+          },
+          {
+            "name": "interceptions",
+            "displayValue": "0"
+          },
+          {
+            "name": "possessionTime",
+            "displayValue": "38:13"
+          }
+        ]
+      }
+    ],
+    "players": [
+      {
+        "team": {
+          "id": "251",
+          "abbreviation": "TEX"
+        },
+        "statistics": [
+          {
+            "name": "passing",
+            "labels": [
+              "C/ATT",
+              "YDS",
+              "AVG",
+              "TD",
+              "INT",
+              "QBR"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Arch Manning",
+                  "shortName": null
+                },
+                "stats": [
+                  "20/36",
+                  "194",
+                  "5.4",
+                  "1",
+                  "1",
+                  "61.2"
+                ]
+              },
+              {
+                "athlete": {
+                  "displayName": "Raleek Brown",
+                  "shortName": null
+                },
+                "stats": [
+                  "0/1",
+                  "0",
+                  "0.0",
+                  "0",
+                  "0",
+                  "--"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "rushing",
+            "labels": [
+              "CAR",
+              "YDS",
+              "AVG",
+              "TD",
+              "LONG"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Derrek Cooper",
+                  "shortName": null
+                },
+                "stats": [
+                  "14",
+                  "62",
+                  "4.4",
+                  "0",
+                  "30"
+                ]
+              },
+              {
+                "athlete": {
+                  "displayName": "Arch Manning",
+                  "shortName": null
+                },
+                "stats": [
+                  "8",
+                  "21",
+                  "2.6",
+                  "1",
+                  "20"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "receiving",
+            "labels": [
+              "REC",
+              "YDS",
+              "AVG",
+              "TD",
+              "LONG"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Ryan Wingo",
+                  "shortName": null
+                },
+                "stats": [
+                  "8",
+                  "93",
+                  "11.6",
+                  "1",
+                  "35"
+                ]
+              },
+              {
+                "athlete": {
+                  "displayName": "Emmett Mosley V",
+                  "shortName": null
+                },
+                "stats": [
+                  "3",
+                  "31",
+                  "10.3",
+                  "0",
+                  "27"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "defensive",
+            "labels": [
+              "TOT",
+              "SOLO",
+              "SACKS",
+              "TFL",
+              "PD",
+              "QB HUR",
+              "TD"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Rasheem Biles",
+                  "shortName": null
+                },
+                "stats": [
+                  "8",
+                  "6",
+                  "0",
+                  "1.5",
+                  "1",
+                  "0",
+                  "0"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "team": {
+          "id": "61",
+          "abbreviation": "UGA"
+        },
+        "statistics": [
+          {
+            "name": "passing",
+            "labels": [
+              "C/ATT",
+              "YDS",
+              "AVG",
+              "TD",
+              "INT",
+              "QBR"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Gunner Stockton",
+                  "shortName": null
+                },
+                "stats": [
+                  "20/25",
+                  "255",
+                  "10.2",
+                  "1",
+                  "0",
+                  "97.1"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "rushing",
+            "labels": [
+              "CAR",
+              "YDS",
+              "AVG",
+              "TD",
+              "LONG"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Dwight Phillips Jr.",
+                  "shortName": null
+                },
+                "stats": [
+                  "12",
+                  "58",
+                  "4.8",
+                  "1",
+                  "12"
+                ]
+              },
+              {
+                "athlete": {
+                  "displayName": "Gunner Stockton",
+                  "shortName": null
+                },
+                "stats": [
+                  "10",
+                  "43",
+                  "4.3",
+                  "1",
+                  "17"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "receiving",
+            "labels": [
+              "REC",
+              "YDS",
+              "AVG",
+              "TD",
+              "LONG"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "Talyn Taylor",
+                  "shortName": null
+                },
+                "stats": [
+                  "5",
+                  "68",
+                  "13.6",
+                  "0",
+                  "24"
+                ]
+              },
+              {
+                "athlete": {
+                  "displayName": "Craig Dandridge",
+                  "shortName": null
+                },
+                "stats": [
+                  "2",
+                  "56",
+                  "28.0",
+                  "0",
+                  "31"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "defensive",
+            "labels": [
+              "TOT",
+              "SOLO",
+              "SACKS",
+              "TFL",
+              "PD",
+              "QB HUR",
+              "TD"
+            ],
+            "athletes": [
+              {
+                "athlete": {
+                  "displayName": "KJ Bolden",
+                  "shortName": null
+                },
+                "stats": [
+                  "7",
+                  "4",
+                  "0",
+                  "1",
+                  "1",
+                  "0",
+                  "0"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "pickcenter": [
+    {
+      "provider": {
+        "name": "DraftKings"
+      },
+      "spread": "-3.5"
+    }
+  ],
+  "winprobability": [
+    {
+      "homeWinPercentage": 0.6658,
+      "playId": "4018695452"
+    }
+  ]
+}

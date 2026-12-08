@@ -25,6 +25,17 @@ function depths(file) {
   return found;
 }
 
+test("the stats drawer opens under the field and keeps its arrow on the bottom edge", () => {
+  const source = fs.readFileSync(path.join(root, "BarWidget.qml"), "utf8");
+  const frame = source.slice(source.indexOf("id: gameFrame"), source.indexOf("id: gameFrame") + 800);
+  const chevron = source.slice(source.indexOf("id: drawerChevron"), source.indexOf("id: drawerChevron") + 500);
+  assert.match(frame, /anchors\.top: viewTabs\.bottom/);
+  assert.match(frame, /anchors\.bottom: drawerChevron\.top/);
+  assert.match(chevron, /anchors\.bottom: parent\.bottom/);
+  assert.match(source, /if \(!panel\.drawerOpen \|\| !panel\.hasGame\) return/);
+  assert.match(source, /panel\.drawerOpen \? Math\.min\(drawer\.implicitHeight, Math\.max\(0, Style\.space\(520\)/);
+});
+
 for (const file of ["BarWidget.qml"]) {
   test(`${file} keeps header labels outside the team content stack`, () => {
     const d = depths(file);

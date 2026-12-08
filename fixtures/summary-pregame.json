@@ -1,0 +1,59 @@
+{
+  "header": {
+    "id": "401862844",
+    "competitions": [
+      {
+        "broadcasts": [
+          {
+            "type": { "id": "1", "shortName": "TV" },
+            "market": { "id": "1", "type": "National" },
+            "media": { "shortName": "CBS" },
+            "lang": "en",
+            "region": "us",
+            "isNational": true
+          }
+        ],
+        "competitors": [
+          {
+            "homeAway": "away",
+            "score": null,
+            "linescores": null,
+            "team": { "id": "2426", "abbreviation": "NAVY", "displayName": "Navy Midshipmen" }
+          },
+          {
+            "homeAway": "home",
+            "score": null,
+            "linescores": null,
+            "team": { "id": "349", "abbreviation": "ARMY", "displayName": "Army Black Knights" }
+          }
+        ]
+      }
+    ]
+  },
+  "gameInfo": {
+    "venue": { "fullName": "MetLife Stadium" }
+  },
+  "boxscore": {
+    "teams": [
+      {
+        "homeAway": "away",
+        "team": { "id": "2426", "abbreviation": "NAVY" },
+        "statistics": [
+          { "name": "yardsPerGame", "displayValue": "412.9" },
+          { "name": "passingYardsPerGame", "displayValue": "113.4" }
+        ]
+      },
+      {
+        "homeAway": "home",
+        "team": { "id": "349", "abbreviation": "ARMY" },
+        "statistics": [
+          { "name": "yardsPerGame", "displayValue": "375.1" },
+          { "name": "rushingYardsPerGame", "displayValue": "311.5" }
+        ]
+      }
+    ],
+    "players": []
+  },
+  "scoringPlays": [],
+  "pickcenter": [{ "spread": "3.5" }]
+}

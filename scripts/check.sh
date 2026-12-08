@@ -22,7 +22,7 @@ if [[ -n "$qml_lint" ]]; then
     --block-scope-var-declaration disable \
     -i "$omarchy_root/shell/Commons/qmldir" \
     -i "$omarchy_root/shell/Ui/qmldir" \
-    Field.qml FieldBall.qml KickerMark.qml Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml BarWidget.qml
+    Field.qml FieldBall.qml KickerMark.qml Football.qml LogoBadge.qml ScheduleRow.qml ScheduleView.qml RankingRow.qml RankingsView.qml ViewTabs.qml DrawerChevron.qml GameDrawer.qml BarWidget.qml
 else
   echo "qmllint was not found; skipped"
 fi
@@ -37,6 +37,7 @@ cp tests/qml/FieldSmoke.qml "$stage/repo/field-shell.qml"
 cp tests/qml/ScheduleSmoke.qml "$stage/repo/schedule-shell.qml"
 cp tests/qml/TabsSmoke.qml "$stage/repo/tabs-shell.qml"
 cp tests/qml/RankingsSmoke.qml "$stage/repo/rankings-shell.qml"
+cp tests/qml/DrawerSmoke.qml "$stage/repo/drawer-shell.qml"
 sed -i -e 's#import "../../#import "./#g' "$stage/repo/shell.qml"
 
 run_smoke() {
@@ -104,3 +105,12 @@ if ! grep -Fq "RankingsSmoke: OK" "$rankings_log"; then
   exit 1
 fi
 echo "quickshell: RankingsSmoke OK"
+
+drawer_log="$stage/drawer-smoke.log"
+run_smoke "$stage/repo/drawer-shell.qml" "$drawer_log" QML_IMPORT_PATH="$stage/imports"
+if ! grep -Fq "DrawerSmoke: OK" "$drawer_log"; then
+  sed -n '1,200p' "$drawer_log" >&2
+  echo "quickshell drawer smoke did not pass" >&2
+  exit 1
+fi
+echo "quickshell: DrawerSmoke OK"

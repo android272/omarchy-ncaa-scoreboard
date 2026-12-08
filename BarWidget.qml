@@ -5,6 +5,7 @@ import qs.Ui as Ui
 import "scoreboard.js" as Scoreboard
 import "schedule.js" as Schedule
 import "rankings.js" as Rankings
+import "summary.js" as Summary
 
 Ui.BarWidget {
   id: root
@@ -211,6 +212,19 @@ Ui.BarWidget {
     property bool rankingsLoading: false
     property bool rankingsFailed: false
 
+    property bool drawerOpen: false
+    property string drawerSection: "scoring"
+    property string summaryRequestedId: ""
+    property string summaryEventId: ""
+    property string summaryPhase: ""
+    property int summaryToken: 0
+    property var summary: null
+    property bool summaryLoading: false
+    property bool summaryFailed: false
+
+    onHasGameChanged: if (!hasGame) drawerOpen = false
+    onGameChanged: if (drawerOpen) ensureSummary()
+
     readonly property var followedTeams: {
       var out = []
       for (var j = 0; j < teamIds.length; j++) {
@@ -226,6 +240,8 @@ Ui.BarWidget {
     }
 
     function open() {
+      // The stats drawer starts closed, so the scoreboard is what opens.
+      panel.drawerOpen = false
       panel.viewName = Scoreboard.openView(panel.settings, panel.teamIds)
       panel.ensureCatalog()
       if (panel.viewName === "schedule") panel.ensureSchedule()
@@ -274,6 +290,55 @@ Ui.BarWidget {
       panel.viewName = "rankings"
       searchField.focus = false
       panel.ensureRankings()
+    }
+
+    function toggleDrawer() {
+      panel.drawerOpen = !panel.drawerOpen
+      if (!panel.drawerOpen) return
+      drawerScroll.contentY = 0
+      panel.ensureSummary()
+    }
+
+    // The summary payload is large. Fetch it only while the drawer is open,
+    // and again on each live scoreboard update. A final or pregame game is
+    // kept until the event or the phase changes.
+    function ensureSummary() {
+      if (!panel.drawerOpen || !panel.hasGame) return
+      var game = panel.game
+      var id = game && game.eventId != null ? String(game.eventId) : ""
+      if (!id) return
+      var phase = game.phase || ""
+      if (Scoreboard.hasTestTeam(panel.teamIds) || id.indexOf("test-") === 0) {
+        if (summaryProc.running) {
+          panel.summaryToken++
+          summaryProc.running = false
+        }
+        panel.summary = Summary.testSummary(game)
+        panel.summaryEventId = id
+        panel.summaryPhase = phase
+        panel.summaryRequestedId = id
+        panel.summaryLoading = false
+        panel.summaryFailed = false
+        return
+      }
+      var cached = panel.summary && panel.summaryEventId === id && panel.summaryPhase === phase && !panel.summaryFailed
+      if (cached && phase !== "live") return
+      if (summaryProc.running && panel.summaryRequestedId === id) return
+      if (summaryProc.running) {
+        panel.summaryToken++
+        summaryProc.running = false
+      }
+      if (panel.summaryEventId && panel.summaryEventId !== id) {
+        panel.summary = null
+        panel.summaryEventId = ""
+        panel.summaryPhase = ""
+      }
+      panel.summaryRequestedId = id
+      panel.summaryLoading = !panel.summary
+      panel.summaryFailed = false
+      summaryProc.phase = phase
+      summaryProc.token = panel.summaryToken
+      summaryProc.running = true
     }
 
     function selectRankingsPoll(id) {
@@ -630,6 +695,39 @@ Ui.BarWidget {
       }
     }
 
+    Process {
+      id: summaryProc
+      property int token: 0
+      property string phase: ""
+      command: ["curl", "-fsS", "--max-time", "20", "-A", "omarchy-ncaa-scoreboard/0.1", Summary.summaryUrl(panel.summaryRequestedId)]
+      stdout: StdioCollector {
+        waitForEnd: true
+        onStreamFinished: {
+          if (summaryProc.token !== panel.summaryToken) return
+          panel.summaryLoading = false
+          var raw = String(text || "").trim()
+          if (!raw) {
+            panel.summaryFailed = !panel.summary
+            return
+          }
+          try {
+            panel.summary = Summary.normalizeSummary(JSON.parse(raw))
+            panel.summaryEventId = panel.summaryRequestedId
+            panel.summaryPhase = summaryProc.phase
+            panel.summaryFailed = false
+          } catch (err) {
+            panel.summaryFailed = !panel.summary
+            console.warn("ncaa scoreboard: bad summary")
+          }
+        }
+      }
+      onExited: function(code) {
+        if (code === 0 || summaryProc.token !== panel.summaryToken) return
+        panel.summaryLoading = false
+        panel.summaryFailed = !panel.summary
+      }
+    }
+
     Component {
       id: scoreboardView
 
@@ -940,7 +1038,8 @@ Ui.BarWidget {
       contentHeight: popup.fittedContentHeight(
         panel.viewName === "rankings" ? Style.space(520)
           : panel.viewName === "game" && panel.hasGame
-            ? viewTabs.height + (boardLoader.item ? boardLoader.item.height : 0)
+            ? viewTabs.height + boardLoader.height + drawerChevron.height
+              + (panel.drawerOpen ? Math.min(drawer.implicitHeight, Math.max(0, Style.space(520) - viewTabs.height - boardLoader.height - drawerChevron.height)) : 0)
             : panel.viewName === "game"
               ? page.implicitHeight + viewTabs.height + Style.space(12)
               : page.implicitHeight + Style.spacing.popupPadding * 2,
@@ -954,6 +1053,7 @@ Ui.BarWidget {
 
         Flickable {
           id: scroller
+          visible: !(panel.viewName === "game" && panel.hasGame)
           anchors.fill: parent
           anchors.topMargin: !viewTabs.visible ? Style.spacing.popupPadding
             : panel.viewName === "game" && panel.hasGame ? viewTabs.height
@@ -1249,15 +1349,6 @@ Ui.BarWidget {
                   wrapMode: Text.WordWrap
                 }
               }
-
-              Loader {
-                id: boardLoader
-                x: -Style.spacing.popupPadding
-                width: parent.width + Style.spacing.popupPadding * 2
-                active: panel.hasGame
-                visible: active
-                sourceComponent: scoreboardView
-              }
             }
 
             ScheduleView {
@@ -1288,6 +1379,72 @@ Ui.BarWidget {
               onPollSelected: function(id) { panel.selectRankingsPoll(id) }
             }
           }
+        }
+
+        // The scoreboard stays under the tabs. Opening the drawer grows the
+        // panel downward; only the new area scrolls. The arrow stays on the
+        // bottom edge.
+        Item {
+          id: gameFrame
+          visible: panel.viewName === "game" && panel.hasGame
+          anchors.top: viewTabs.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: drawerChevron.top
+          clip: true
+          z: 1
+
+          Loader {
+            id: boardLoader
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            active: panel.hasGame
+            height: item ? item.implicitHeight : 0
+            sourceComponent: scoreboardView
+          }
+
+          Flickable {
+            id: drawerScroll
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: boardLoader.bottom
+            anchors.bottom: parent.bottom
+            visible: panel.drawerOpen
+            clip: true
+            contentWidth: width
+            contentHeight: drawer.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+
+            GameDrawer {
+              id: drawer
+              width: drawerScroll.width
+              ink: panel.ink
+              summary: panel.summary
+              loading: panel.summaryLoading
+              failed: panel.summaryFailed
+              section: panel.drawerSection
+              onSectionSelected: function(name) {
+                panel.drawerSection = name
+                drawerScroll.contentY = 0
+              }
+              onReload: panel.ensureSummary()
+            }
+          }
+        }
+
+        DrawerChevron {
+          id: drawerChevron
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          z: 3
+          visible: panel.viewName === "game" && panel.hasGame
+          height: visible ? Style.space(22) : 0
+          open: panel.drawerOpen
+          ink: panel.ink
+          onPressed: panel.toggleDrawer()
         }
 
         ViewTabs {
