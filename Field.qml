@@ -108,13 +108,13 @@ Item {
   height: Style.space(72)
 
   function markerLabel(index) {
-    var labels = ["<10", "<20", "<30", "<40", "50", "40>", "30>", "20>", "10>"]
+    var labels = ["◂10", "◂20", "◂30", "◂40", "50", "40▸", "30▸", "20▸", "10▸"]
     return labels[index] || ""
   }
 
-  // The glyphs that sit to the left of the yard line: <1|0, 5|0, 4|0>.
+  // The glyphs that sit to the left of the yard line: ◂1|0, 5|0, 4|0▸.
   function markerLeft(index) {
-    var left = ["<1", "<2", "<3", "<4", "5", "4", "3", "2", "1"]
+    var left = ["◂1", "◂2", "◂3", "◂4", "5", "4", "3", "2", "1"]
     return left[index] || ""
   }
 

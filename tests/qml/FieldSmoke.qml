@@ -217,7 +217,7 @@ Item {
   function run() {
     var found = []
     texts(field, found)
-    var expected = ["<10", "<20", "<30", "<40", "50", "40>", "30>", "20>", "10>"]
+    var expected = ["◂10", "◂20", "◂30", "◂40", "50", "40▸", "30▸", "20▸", "10▸"]
 
     function countOf(list, value) {
       var n = 0
